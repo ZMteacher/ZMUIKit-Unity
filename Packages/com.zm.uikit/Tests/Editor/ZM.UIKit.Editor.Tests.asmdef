@@ -1,0 +1,28 @@
+{
+  "name": "ZM.UIKit.Editor.Tests",
+  "rootNamespace": "ZM.UIKit.Tests.Editor",
+  "references": [
+    "ZM.UIKit",
+    "ZM.UIKit.Editor",
+    "ZM.UIKit.Tests",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

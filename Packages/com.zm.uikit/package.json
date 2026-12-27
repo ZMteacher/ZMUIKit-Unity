@@ -1,0 +1,54 @@
+{
+  "name": "com.zm.uikit",
+  "version": "1.1.0",
+  "displayName": "ZMUIKit",
+  "description": "High-performance, zero-GC, globalization-ready Unity UI atomic component suite with single-pass SDF rendering, out-of-the-box Emoji, Arabic RTL, commercial UI modules, and editor diagnostics.",
+  "unity": "2021.3",
+  "unityRelease": "0f1",
+  "license": "MIT",
+  "author": {
+    "name": "ZM Team",
+    "url": "https://github.com/ZM-Game/ZMUIKit"
+  },
+  "keywords": [
+    "ui",
+    "ugui",
+    "sdf",
+    "emoji",
+    "rtl",
+    "arabic",
+    "performance",
+    "zero-gc",
+    "localization"
+  ],
+  "dependencies": {
+    "com.unity.ugui": "1.0.0"
+  },
+  "samples": [
+    {
+      "displayName": "01 - Component Showcase Demo",
+      "description": "Lightweight one-click dual-tab interactive showcase for ZMText, ZMButton, ZMImage SDF, ZMInput, ZMLoopScrollView, ZMRedDot, and ZMGuideMask.",
+      "path": "Samples~/01-ShowcaseDemo"
+    },
+    {
+      "displayName": "02 - Full Emoji Expansion Pack (3700+)",
+      "description": "Full Unicode 15.1 COLRv0/CBDT color emoji hot-update loader and SFNT binary table validator.",
+      "path": "Samples~/02-FullEmojiPack"
+    },
+    {
+      "displayName": "03 - Arabic RTL & Globalization Demo",
+      "description": "Dynamic Arabic/Chinese/English runtime language switching, font hot-swapping, and BiDi mixed rich-text showcase.",
+      "path": "Samples~/03-ArabicRTL-Demo"
+    },
+    {
+      "displayName": "04 - ZMUI & ZMAsset Synergy Bridge",
+      "description": "Zero-overhead bridge for ZMUI automated codegen rules, SmartShowHide visibility scopes, and ZMAsset reference-counted handles.",
+      "path": "Samples~/04-ZMUI-ZMAsset-Bridge"
+    },
+    {
+      "displayName": "05 - Third-Party SPI Adapters",
+      "description": "Macro-guarded drop-in SPI adapters for Addressables, YooAsset, Unity Localization, DOTween, LitMotion, Wwise, and FMOD.",
+      "path": "Samples~/05-ThirdParty-Adapters"
+    }
+  ]
+}

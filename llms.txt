@@ -1,0 +1,57 @@
+# ZMUIKit (`com.zm.uikit`)
+
+> High-performance, zero-GC, globalization-ready, AI-native Unity UI atomic component suite (Unity 2021.3+ / 2022.3 LTS / Unity 6, MIT License, 0 third-party DLLs, 0 persistent `Update()`).
+
+## Documentation Index
+
+- [API Reference](Packages/com.zm.uikit/Documentation~/API-Reference.md): Exact C# signatures, performance tags, and `[SerializeField]` private field names for all 21 components, 7 micro-kernel modules, 4 SPIs, `ZMUIFactory`, and `ZMUIKitAgentCLI`.
+- [Best Practices & Performance Red Lines](Packages/com.zm.uikit/Documentation~/Best-Practices.md): Golden patterns vs anti-patterns for SDF batching, Sub-Canvas isolation, 0-GC text & outline selection (`Outer` 1-Pass vs `OuterTwoPass` 2-Pass), raycast hygiene, `ZMLoopScrollView`, and `ZMUI 2.0` / HybridCLR.
+- [AI Integration Spec & Blueprint Schema](Packages/com.zm.uikit/Documentation~/AI-Integration-Spec.md): Component decision tree, anti-raw-YAML iron rule, full JSON Blueprint Schema v1.0, and `ZMUIKitAgentCLI` batchmode commands & JSON receipts.
+- [Developer Manual](Packages/com.zm.uikit/Documentation~/ZMUIKit-Manual.md): End-to-end architecture overview, diagnostics, pre-build audit, and SPI integration guide.
+- [Full LLM Ingestion Bundle](llms-full.txt): Single-file complete API, red lines, JSON Blueprint schema, and recipes.
+- [Agent Skill Package](Packages/com.zm.uikit/Skills~/zmuikit/SKILL.md): Cross-platform progressive-disclosure skill (`Window -> ZMUIKit -> Install AI Skill to Project`).
+
+## Component Selection Matrix (21 Runtime Components + `ZMUIFactory`)
+
+| Need | Component (`ZM.UIKit.Components`) | Key Capabilities |
+| --- | --- | --- |
+| Rich text, counters, timers, Emoji, Arabic RTL | `ZMText` | 0-GC `SetInt`/`SetFloat`/`SetCountdown`/`SetAbbreviated`/`RollNumberTo`, 4-tier pooled outline (`Outer` 1-Pass default, `OuterTwoPass` 2-Pass for cursive Arabic), `<zmbtn>` inline buttons, 0-Update typewriter |
+| Rounded rect / circle / outline / grayscale / mirror | `ZMImage`, `ZMRawImage` | 4-vertex 1-DrawCall single-pass SDF (`TexCoord1~3`), 50+ heterogeneous cards in 1 batch |
+| Click / long-press / double-click / scroll-safe button | `ZMButton` | 1.1x press scale, cooldown, DPI drag-cancel, parent scroll pass-through, `IUIAudioPlayer` key |
+| Chat pill button / emoji reaction counter | `ZMEmojiButton` | Inherits `ZMButton`; `Capsule` / `EmojiIcon` / `Reaction` (`👍 12`) modes |
+| Grapheme-safe input + mobile keyboard avoidance | `ZMInput` | Unicode grapheme limit (never splits Emoji ZWJ/surrogates), iOS/Android `DecorView` avoidance |
+| Dual-state toggle / tab bar | `ZMToggle`, `ZMTabGroup` | Zero-code visual states, `CanToggle`/`OnBeforeSwitch` guards, smooth sliding indicator |
+| HP bar / EXP bar / draggable SDF slider | `ZMProgressBar` | Low-progress anti-squash SDF, `DamageCatchUp`/`GainPreview`, `PlayCrossLevel`, `InteractableDrag` slider |
+| Dropdown menu | `ZMDropdown` | Isolated Sub-Canvas, auto flip-up near screen bottom, pooled rows, 0-Overdraw backdrop |
+| Virtualized infinite list / grid / chat feed | `ZMLoopScrollView` | `O(log N)` prefix-sum variable height, multi-template bucketed pool, same-frame in-place handoff, `AppendItems` (`O(addCount)`), `RefreshItem`, `UpdateItemSize` |
+| Smart scrolling ticker | `ZMMarquee` | 0-CPU sleep when fitting viewport, RTL reverse scroll |
+| Multi-axis attribute radar chart | `ZMPolygonImage` | 0-texture 1-DrawCall 3..12-sided web grid + gradient fill + outline + morph animation |
+| Full-color Emoji selector | `ZMEmojiPicker` | Built-in `ZMEmoji_Lite` + recent persistence + direct `ZMInput` binding |
+| Spotlight tutorial cutout | `ZMGuideMask` | 1-DrawCall SDF rounded/circle cutout + `ICanvasRaycastFilter` hole pass-through + `FocusOn` |
+| Hierarchical red dot badge | `ZMRedDot`, `ZMRedDotTree` | `O(depth)` Trie bubbling, `DotOnly` / `Number` (`99+`) / `NewBadge` |
+| Notch / ultrawide safe area | `ZMSafeArea` | 0-Update event-driven, `MaxAspectRatio` centering, auto-skip nested parent adapter |
+| Tooltip / Toast / Link / Focus / Hitbox | `ZMTooltip`, `ZMToast`, `ZMRichTextLink`, `ZMNavigationGroup`, `ZMEmptyRaycast` | Auto-flip Sub-Canvas tooltip, deduplicating `×N` toast, `<link>` click, gamepad focus stack, 0-vertex raycast |
+
+## Hard Engineering Rules for AI Agents
+
+1. Never hand-author raw `.prefab` YAML; always use `ZMUIFactory` C# APIs or `ZMUIKitAgentCLI.CompileBlueprint` (JSON Blueprint).
+2. Never add persistent `MonoBehaviour.Update()`; register on-demand with `ZMUITickManager` (`IZMTickable`).
+3. Never allocate strings on hot paths; use `ZMText.SetInt/SetFloat/SetCountdown/SetAbbreviated/RollNumberTo` or `SetCharArray`.
+4. Disable `raycastTarget` on all pure display graphics; expand hitboxes via negative `Graphic.raycastPadding` or `ZMEmptyRaycast`.
+5. Never use UGUI `Mask` for rounded corners; use `ZMImage`/`ZMRawImage` SDF and ensure Canvas has `TexCoord1 | TexCoord2 | TexCoord3`.
+6. Enforce `localScale == (1,1,1)`, `anchoredPosition3D.z == 0`, and project-baked `TMP_FontAsset` (never `LiberationSans` / `Arial`).
+7. Default to 1-Pass `ZMTextOutlineMode.Outer`; enable 2-Pass `OuterTwoPass` only for cursive Arabic or overlapping display headings.
+8. In `ZMLoopScrollView`, cache child views in `Dictionary<RectTransform, ViewCache>`, append chat via `AppendItems`, resize single rows via `UpdateItemSize`.
+9. Never `new Material` directly; use `ZMMaterialPool`. Track async assets in `ZMWindowAssetScope` and suspend hidden windows via `ZMWindowVisibilityScope`.
+10. When paired with `ZMUI 2.0` (`com.zm.ui`), use standard `[ZM*]` prefixes (`[ZMButton]`, `[ZMLoopScrollView]`, etc.) and never hand-edit `*.Generated.cs`.
+
+## Deterministic AI Headless CLI (`ZM.UIKit.Editor.AI.ZMUIKitAgentCLI`)
+
+- **Compile JSON Blueprint -> Prefab**:
+  `-executeMethod ZM.UIKit.Editor.AI.ZMUIKitAgentCLI.CompileBlueprint -zmuikitBlueprint <in.json> -zmuikitOutPrefab <Assets/...prefab> [-zmuikitResult <out.json>]`
+- **Audit Prefab / Scene (Linter + Batching + Raycasts + SDF Channels)**:
+  `-executeMethod ZM.UIKit.Editor.AI.ZMUIKitAgentCLI.AuditAsset -zmuikitAudit <Assets/...prefab> -zmuikitReport <report.json>`
+- **Render Offscreen GPU Preview PNG (omit `-nographics`)**:
+  `-executeMethod ZM.UIKit.Editor.AI.ZMUIKitAgentCLI.RenderPreview -zmuikitPreview <Assets/...prefab> -zmuikitPng <out.png> -width 1920 -height 1080`
+- **Install Skill into Host Project**:
+  Menu `Window -> ZMUIKit -> Install AI Skill to Project (安装 AI 技能包)` or `ZM.UIKit.Editor.ZMAISkillInstaller.InstallSkillToProject()`.

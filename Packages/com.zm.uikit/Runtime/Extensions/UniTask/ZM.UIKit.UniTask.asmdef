@@ -1,0 +1,25 @@
+{
+  "name": "ZM.UIKit.UniTask",
+  "rootNamespace": "ZM.UIKit.SPI",
+  "references": [
+    "ZM.UIKit",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "ZM_UIKIT_UNITASK"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.cysharp.unitask",
+      "expression": "2.3.0",
+      "define": "ZM_UIKIT_UNITASK"
+    }
+  ],
+  "noEngineReferences": false
+}

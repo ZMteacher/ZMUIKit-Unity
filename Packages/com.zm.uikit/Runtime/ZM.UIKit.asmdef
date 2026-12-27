@@ -1,0 +1,58 @@
+{
+  "name": "ZM.UIKit",
+  "rootNamespace": "ZM.UIKit",
+  "references": [
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "com.unity.textmeshpro",
+      "expression": "3.0.0",
+      "define": "ZM_UIKIT_TMP_STANDALONE"
+    },
+    {
+      "name": "com.unity.ugui",
+      "expression": "2.0.0",
+      "define": "ZM_UIKIT_UGUI_2"
+    },
+    {
+      "name": "com.unity.localization",
+      "expression": "1.3.0",
+      "define": "ZM_UIKIT_UNITY_LOCALIZATION"
+    },
+    {
+      "name": "com.cysharp.unitask",
+      "expression": "2.3.0",
+      "define": "ZM_UIKIT_UNITASK"
+    },
+    {
+      "name": "com.annulusgames.lit-motion",
+      "expression": "1.0.0",
+      "define": "ZM_UIKIT_LITMOTION"
+    },
+    {
+      "name": "com.unity.render-pipelines.universal",
+      "expression": "12.0.0",
+      "define": "ZM_UIKIT_URP"
+    },
+    {
+      "name": "com.zm.ui",
+      "expression": "1.0.0",
+      "define": "ZM_UIKIT_HAS_ZMUI"
+    },
+    {
+      "name": "com.zm.asset",
+      "expression": "1.0.0",
+      "define": "ZM_UIKIT_HAS_ZMASSET"
+    }
+  ],
+  "noEngineReferences": false
+}

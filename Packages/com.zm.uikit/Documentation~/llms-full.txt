@@ -1,0 +1,159 @@
+# ZMUIKit (`com.zm.uikit`) — Full LLM Context Bundle (`llms-full.txt`)
+
+> Single-file complete specification for LLMs, AI coding agents, and RAG pipelines covering: Architecture, All 21 Runtime Components (exact C# APIs & `[SerializeField]` private field names), 7 Micro-Kernel & Synergy Modules, 4 SPI Interfaces, `ZMUIFactory`, Performance Red Lines, JSON Blueprint Schema v1.0, `ZMUIKitAgentCLI`, and `ZMUI 2.0` Integration.
+
+---
+
+## 1. Architecture & Core Guarantees
+
+- **Package**: `com.zm.uikit` (Unity 2021.3+ / 2022.3 LTS / Unity 6, MIT License, 0 third-party DLLs).
+- **4-Layer Design**: `L1 Editor` (`ZM.UIKit.Editor`, `ZM.UIKit.Editor.AI`) -> `L2 Components` (`ZM.UIKit.Components`) -> `L3 Micro-Kernel` (`ZM.UIKit.Core`, `ZM.UIKit.Synergy`, `ZM.UIKit.Diagnostics`) -> `L4 Pluggable SPI` (`ZM.UIKit.SPI`).
+- **Zero Persistent `Update()`**: Every animated/timed widget implements `IZMTickable` and registers on-demand in `ZMUITickManager`, which sets `enabled = false` when `ActiveCount == 0`.
+- **Zero-GC Hot Paths**: `ZMZeroGcFormatter` + TMP `SetCharArray`, `ZMVertexPool` for `OnPopulateMesh`, `ZMLoopScrollView` per-template-bucket in-place coordinate handoff (`Mono 0.0 B/f`).
+- **1-DrawCall SDF**: `ZMImage` / `ZMRawImage` pack corner radii, circle mode, outline width/color, feathering, grayscale, and mirror symmetry into `TexCoord1 | TexCoord2 | TexCoord3` via `ZMVertexChannelPacker`, sharing 1 material from `ZMMaterialPool`.
+- **4-Tier Pooled Text Outline (`ZMTextOutlineMode`)**:
+  - `Outer` (default, 1-Pass): native 1-Pass SDF + positive `_FaceDilate` compensation (0% face erosion, strictly 1 Pass, for 95% CJK/Latin/numeric UI).
+  - `Center` (1-Pass): symmetric TMP outline.
+  - `Inner` (1-Pass): inward outline.
+  - `OuterTwoPass` (on-demand 2-Pass): `Shaders/ZMTMP_SDF_Outer2Pass.shader` layered outline-base + full-face-top for cursive Arabic ligatures & tightly overlapping headings.
+- **No-Domain-Reload & HybridCLR/IL2CPP**: All static caches reset via `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]`; `Runtime/link.xml` preserves runtime contracts.
+
+---
+
+## 2. Exact API & `[SerializeField]` Dictionary (All 21 Runtime Components)
+
+Namespace: `ZM.UIKit.Components`
+
+1. **`ZMText : TextMeshProUGUI, IZMTickable, IZMWindowVisibilityObserver, ITextPreprocessor`**
+   - API: `SetInt(long, bool)`, `SetFloat(double, int, bool)`, `SetCountdown(int, ZMTimeFormat)`, `SetAbbreviated(long, ZMAbbrevLocale, int)`, `RollNumber(...)`, `RollNumberTo(...)`, `SkipNumberRoll()`, `PlayTypewriter(float, Action)`, `SkipTypewriter()`, `SetOutline(bool enabled, Color color, float width = 0.18f, ZMTextOutlineMode mode = ZMTextOutlineMode.Outer)`, `SetShadow(bool, Color, Vector2, float)`, `ApplyOutlineAndShadow()`, `ApplyStylePreset(ZMTextStylePreset)`, `SetLocalizationKey(string)`, `RefreshLocalization()`, `EnableArabicRtl`, `EnableEmojiPreprocess`, `EnableInlineButtons`, `OnInlineButtonClicked` (`UnityEvent<string, ZMEmojiButton>`), `SyncInlineButtonsImmediate()`, `SetGlobalRtlPreprocessor(IZMTextPreprocessor)`.
+   - SerializeFields: `m_StylePreset`, `m_LocalizationKey`, `m_UseGlobalFontScale`, `m_EnableEmojiPreprocess`, `m_StripRegionFlags`, `m_EnableRtlPreprocess`, `m_EnableArabicRtl`, `m_EnableInlineButtons`, `m_OnInlineButtonClicked`, `m_UseOutline`, `m_OutlineMode`, `m_OutlineColor`, `m_OutlineWidth`, `m_UseShadow`, `m_ShadowColor`, `m_ShadowOffset`, `m_ShadowSoftness`.
+
+2. **`ZMImage : Image`** (`ZMShapeMode { None, RoundedRect, Circle }`, `ZMMirrorMode { None, Horizontal, Vertical, Quad }`)
+   - API: `ShapeMode`, `CornerRadii` (`Vector4`), `SetCornerRadii(float)`, `OutlineWidth`, `OutlineColor` (`Color32`), `SetOutline(float, Color32)`, `GrayscaleWeight`, `MirrorMode`, `UsesSdfShader`, `SetSpriteAsync(string, bool, CancellationToken)`, `static SetGrayscaleRecursive(GameObject, float)`.
+   - SerializeFields: `m_ShapeMode`, `m_CornerRadii`, `m_OutlineWidth`, `m_OutlineColor`, `m_EdgeSoftness`, `m_GrayscaleWeight`, `m_MirrorMode`.
+
+3. **`ZMRawImage : RawImage`**
+   - API: `ShapeMode`, `CornerRadii`, `SetCornerRadii(float)`, `OutlineWidth`, `OutlineColor`, `GrayscaleWeight`, `UsesSdfShader`, `SetTextureAsync(string, bool, CancellationToken)`.
+   - SerializeFields: `m_ShapeMode`, `m_CornerRadii`, `m_OutlineWidth`, `m_OutlineColor`, `m_EdgeSoftness`, `m_GrayscaleWeight`.
+
+4. **`ZMButton : Button, IBeginDragHandler, IDragHandler, IEndDragHandler, IZMTickable, IZMWindowVisibilityObserver`**
+   - API: `static GlobalDefaultCooldown`, `EffectiveCooldown`, `EnablePressScale`, `PressedScale`, `ScaleDuration`, `SoundMode`, `SoundKey`, `OnDoubleClick`, `OnLongPressStart`, `OnLongPressRepeat` (`Action<int>`), `OnLongPressEnd`.
+   - SerializeFields: `m_CooldownOverride`, `m_EnableDoubleClick`, `m_DoubleClickInterval`, `m_EnableLongPress`, `m_LongPressThreshold`, `m_LongPressRepeat`, `m_RepeatInitialInterval`, `m_RepeatMinInterval`, `m_RepeatAccelFactor`, `m_CancelDragThresholdMm`, `m_PassDragToParentScroll`, `m_EnablePressScale`, `m_PressedScale`, `m_ScaleDuration`, `m_SoundMode`, `m_SoundKey`.
+
+5. **`ZMEmojiButton : ZMButton`** (`ZMEmojiButtonMode { Capsule, EmojiIcon, Reaction }`, `ZMEmojiButtonStyle { Primary, Danger, Gold, Success, Subtle }`)
+   - API: `Mode`, `Style`, `Emoji`, `LabelText`, `InlineButtonId`, `ReactionCount`, `IsReacted`, `OnReactionToggled` (`UnityEvent<bool, int>`), `EnsureVisualChildren(TMP_FontAsset)`, `ConfigureCapsule(...)`, `ConfigureEmojiIcon(...)`, `ConfigureReaction(...)`, `SetReaction(int, bool, bool)`, `ToggleReaction()`, `RefreshVisuals()`.
+   - SerializeFields: `m_Mode`, `m_Style`, `m_Emoji`, `m_LabelText`, `m_InlineButtonId`, `m_ReactionCount`, `m_IsReacted`, `m_OnReactionToggled`, `m_BackgroundImage`, `m_ContentText`, `m_AutoExpandIconHitPadding`, `m_IconHitPadding`.
+
+6. **`ZMInput : TMP_InputField, IZMTickable, IZMWindowVisibilityObserver`**
+   - API: `SafeGraphemeLimit`, `LengthCountMode`, `AvoidanceTarget`, `GetGraphemeCount()`, `SanitizeAndClampText(string)`, `SetTextSafe(string)`, `InsertTextAtCaret(string)`.
+   - SerializeFields: `m_SafeGraphemeLimit`, `m_CountMode`, `m_EnableKeyboardAvoidance`, `m_AvoidanceTarget`, `m_KeyboardExtraPadding`, `m_AvoidanceTweenDuration`.
+
+7. **`ZMToggle : Selectable, ...`**
+   - API: `IsOn`, `Group`, `ActiveObjects`, `InactiveObjects`, `TargetColorGraphic`, `UseColorTransition`, `OnColor`, `OffColor`, `TargetText`, `UseTextStyleTransition`, `TextOnColor`, `TextOffColor`, `BoldWhenOn`, `OnTextScale`, `CanToggle` (`Func<ZMToggle, bool>`), `OnValueChanged` (`UnityEvent<bool>`), `SetIsOn(bool, bool)`, `SetIsOnWithoutNotify(bool)`, `RefreshVisuals()`.
+   - SerializeFields: `m_IsOn`, `m_Group`, `m_ActiveObjects`, `m_InactiveObjects`, `m_UseColorTransition`, `m_TargetColorGraphic`, `m_OnColor`, `m_OffColor`, `m_UseTextStyleTransition`, `m_TargetText`, `m_TextOnColor`, `m_TextOffColor`, `m_BoldWhenOn`, `m_OnTextScale`, `m_EnablePressScale`, `m_PressedScale`, `m_ScaleDuration`, `m_CooldownOverride`, `m_SoundMode`, `m_SoundKey`, `m_OnValueChanged`.
+
+8. **`ZMTabGroup : MonoBehaviour, IZMTickable, IZMWindowVisibilityObserver`**
+   - API: `SelectedIndex`, `Toggles`, `Indicator`, `MatchIndicatorWidth`, `IndicatorWidthPadding`, `IndicatorDuration`, `AllowSwitchOff`, `DefaultIndex`, `OnBeforeSwitch` (`Func<int, int, bool>`), `OnTabChanged` (`UnityEvent<int>`), `CollectToggles()`, `RegisterToggle`, `UnregisterToggle`, `SelectIndex(int, bool)`, `TrySelectToggle`.
+   - SerializeFields: `m_AutoCollectChildren`, `m_Toggles`, `m_AllowSwitchOff`, `m_DefaultIndex`, `m_Indicator`, `m_MatchIndicatorWidth`, `m_IndicatorWidthPadding`, `m_IndicatorDuration`, `m_OnTabChanged`.
+
+9. **`ZMProgressBar : MonoBehaviour, ...`** (`ZMProgressBufferMode { None, DamageCatchUp, GainPreview }`, `ZMProgressTextFormat { None, Percent, CurrentOverMax, CurrentOnly }`)
+   - API: `BackgroundImage`, `FillImage`, `BufferImage`, `ValueText`, `HandleRect`, `MinValue`, `Value`, `MaxValue`, `NormalizedValue`, `BufferMode`, `TextFormat`, `BaseCornerRadius`, `ProtectLowProgressRadius`, `InteractableDrag`, `WholeNumbers`, `HandlePressScale`, `OnValueChanged` (`UnityEvent<float>`), `SetRange`, `SetNormalized`, `SetValue`, `PlayCrossLevel`.
+   - SerializeFields: `m_BackgroundImage`, `m_FillImage`, `m_BufferImage`, `m_ValueText`, `m_MinValue`, `m_Value`, `m_MaxValue`, `m_BufferMode`, `m_SmoothDuration`, `m_BufferHoldDelay`, `m_BufferCatchUpSpeed`, `m_ProtectLowProgressRadius`, `m_BaseCornerRadius`, `m_TextFormat`, `m_InteractableDrag`, `m_HandleRect`, `m_WholeNumbers`, `m_HandlePressScale`, `m_HandleScaleDuration`, `m_OnValueChanged`.
+
+10. **`ZMDropdown : Selectable, ...`**
+    - API: `BackgroundImage`, `CaptionText`, `ArrowRect`, `Options`, `Value`, `CurrentOptionText`, `IsExpanded`, `IsFlippedUpward`, `SortingOrder` (default 28500), `MaxVisibleOptions`, `OptionItemHeight`, `OnValueChanged` (`UnityEvent<int>`), `SetOptions`, `AddOptions`, `ClearOptions`, `SetValueWithoutNotify`, `Toggle`, `Show`, `Hide`.
+    - SerializeFields: `m_BackgroundImage`, `m_CaptionText`, `m_ArrowRect`, `m_Options`, `m_Value`, `m_SortingOrder`, `m_MaxVisibleOptions`, `m_OptionItemHeight`, `m_DropdownGap`, `m_ScreenPadding`, `m_PanelCornerRadius`, `m_PanelBackgroundColor`, `m_PanelOutlineColor`, `m_ItemNormalColor`, `m_ItemHoverColor`, `m_ItemSelectedColor`, `m_ItemTextColor`, `m_ItemSelectedTextColor`, `m_ItemFontSize`, `m_ArrowAnimDuration`, `m_EnablePressScale`, `m_PressedScale`, `m_ScaleDuration`, `m_SoundMode`, `m_SoundKey`, `m_OnValueChanged`.
+
+11. **`ZMLoopScrollView : MonoBehaviour, IZMTickable, IZMWindowVisibilityObserver`** (`ZMScrollDirection { Vertical, Horizontal }`)
+    - API: `ScrollRect`, `ItemTemplate`, `ItemTemplates`, `TemplateCount`, `Direction`, `DefaultItemSize`, `Spacing`, `ConstraintCount`, `CrossAxisSpacing`, `FixedCrossAxisItemSize`, `Padding`, `BufferCount`, `ItemCount`, `ActiveItemCount`, `PooledItemCount`, `ItemSizeProvider` (`Func<int, float>`), `ItemTemplateIndexProvider` (`Func<int, int>`), `OnBindItem`, `OnBindItemRect`, `OnRecycleItem`, `SetItemTemplates(params RectTransform[])`, `SetItemCount(int, bool keepPosition = false)`, `AppendItems(int addCount, bool scrollToBottomIfNearEnd = false, float nearEndThreshold = 32f)`, `RefreshItem(int)`, `UpdateItemSize(int)`, `RefreshVisibleItems()`, `ScrollToIndex(int, float)`, `ScrollToEnd(float)`, `GetPooledItemCount(int)`, `TryGetActiveItem(int, out RectTransform)`.
+    - SerializeFields: `m_ScrollRect`, `m_ItemTemplate`, `m_ItemTemplates`, `m_Direction`, `m_DefaultItemSize`, `m_Spacing`, `m_ConstraintCount`, `m_CrossAxisSpacing`, `m_FixedCrossAxisItemSize`, `m_Padding`, `m_BufferCount`.
+
+12. **`ZMMarquee : UIBehaviour, IZMTickable, IZMWindowVisibilityObserver`**
+    - API: `Viewport`, `Text`, `ScrollSpeed`, `EdgePauseDuration`, `LoopSpacing`, `ReverseDirection`, `AutoDetectRtl`, `CenterWhenIdle`, `IsScrolling`, `SetText(string)`, `EvaluateScrollNeed()`.
+    - SerializeFields: `m_Viewport`, `m_Text`, `m_ScrollSpeed`, `m_EdgePauseDuration`, `m_LoopSpacing`, `m_ReverseDirection`, `m_AutoDetectRtl`, `m_CenterWhenIdle`.
+
+13. **`ZMPolygonImage : MaskableGraphic, IZMTickable, IZMWindowVisibilityObserver`**
+    - API: `Sides` (3..12), `StartAngleDegrees`, `CenterColor`, `OuterColor`, `DrawOutline`, `OutlineWidth`, `OutlineColor`, `DrawWebGrid`, `WebRings`, `DrawAxisSpokes`, `WebLineWidth`, `WebLineColor`, `DefaultAnimationDuration`, `SetValues(IReadOnlyList<float>, bool animated, float duration)`, `GetDisplayedValue(int)`.
+    - SerializeFields: `m_Sides`, `m_StartAngleDegrees`, `m_Values`, `m_CenterColor`, `m_OuterColor`, `m_DrawOutline`, `m_OutlineWidth`, `m_OutlineColor`, `m_DrawWebGrid`, `m_WebRings`, `m_DrawAxisSpokes`, `m_WebLineWidth`, `m_WebLineColor`, `m_DefaultAnimationDuration`.
+
+14. **`ZMEmojiPicker : MonoBehaviour`**
+    - API: `OnEmojiSelected` (`Action<string>`), `SpriteAsset`, `TargetInput`, `RecentCodePoints`, `ConfigureContainers(RectTransform, RectTransform)`, `Rebuild()`, `SelectCodePoint(int)`.
+    - SerializeFields: `m_SpriteAsset`, `m_TargetInput`, `m_GridContainer`, `m_RecentContainer`, `m_CellSize`, `m_MaxRecentCount`, `m_RecentPrefsKey`, `m_AutoBuildOnEnable`.
+
+15. **`ZMGuideMask : MaskableGraphic, ICanvasRaycastFilter, IZMTickable`** (`ZMGuideShape { RoundedRect, Circle }`)
+    - API: `Shape`, `HoleCenter`, `HoleSize`, `CornerRadius`, `Feather`, `FocusOn(RectTransform, Vector2 padding, float cornerRadius, float duration, ZMGuideShape)`, `SetHoleImmediate`, `ShowMask()`, `HideMask()`, `IsLocalPointInsideCutout(Vector2)`.
+    - SerializeFields: `m_Shape`, `m_HoleCenter`, `m_HoleSize`, `m_CornerRadius`, `m_Feather`.
+
+16. **`ZMRedDot : MonoBehaviour`** (`ZMRedDotDisplayMode { DotOnly, Number, NewBadge }`)
+    - API: `RedDotPath`, `DisplayMode`, `CurrentCount`, `ConfigureVisuals(GameObject, ZMText)`.
+    - SerializeFields: `m_RedDotPath`, `m_DisplayMode`, `m_MaxDisplayCount`, `m_VisualRoot`, `m_CountText`.
+
+17. **`ZMSafeArea : UIBehaviour`**
+    - API: `SkipIfParentAdapted`, `IsSkippedByParent`, `MaxAspectRatio`, `IsParentAlreadyAdapted()`, `ApplySafeArea(bool)`.
+    - SerializeFields: `m_ConformLeft`, `m_ConformRight`, `m_ConformTop`, `m_ConformBottom`, `m_SkipIfParentAdapted`, `m_MaxAspectRatio`.
+
+18. **`ZMTooltip` & `ZMTooltipTrigger`** (`ZMTooltipPlacement { Top, Bottom, Left, Right }`, `ZMTooltipTriggerMode { Click, LongPress, Hover }`)
+    - API: `ZMTooltip.Show(RectTransform, string title, string body, ZMTooltipPlacement, bool instant)`, `ZMTooltip.Hide()`, `ZMTooltip.DefaultFont`, `ZMTooltipTrigger.{Title, Body, PreferredPlacement, TriggerMode, LongPressDelay, TriggerShow, TriggerHide}`.
+    - SerializeFields (`ZMTooltip`): `m_PanelRect`, `m_TitleText`, `m_BodyText`, `m_Arrow`, `m_CanvasGroup`, `m_DismissBackdrop`, `m_MaxSize`, `m_Padding`, `m_TargetGap`, `m_ScreenPadding`, `m_ArrowEdgeMargin`, `m_PopDuration`, `m_PopStartScale`, `m_CloseOnOutsideClick`.
+
+19. **`ZMToast : MonoBehaviour, IZMTickable`** (`ZMToastTone { Info, Success, Warning, Error }`)
+    - API: `static ZMToast.Show(string, ZMToastTone, float)`, `static ClearAll()`, `DefaultFont`, `ActiveCount`, `PooledCount`, `DeduplicateMerge`, `MaxVisibleCount`, `BaseAnchorY`, `ShowToast`, `ClearActiveToasts`.
+    - SerializeFields: `m_DeduplicateMerge`, `m_MaxVisibleCount`, `m_DefaultDuration`, `m_FadeOutDuration`, `m_BaseAnchorY`, `m_StackSpacing`, `m_StackLerpSpeed`, `m_MergePulseScale`, `m_MaxWidth`, `m_FontAsset`.
+
+20. **`ZMRichTextLink : MonoBehaviour, IPointerClickHandler`**
+    - API: `TargetText`, `ClickCooldown`, `SoundMode`, `SoundKey`, `OnLinkClicked` (`UnityEvent<string, string>`), `TryHandleClickAtScreenPosition`.
+    - SerializeFields: `m_TargetText`, `m_ClickCooldown`, `m_SoundMode`, `m_SoundKey`, `m_OnLinkClicked`.
+
+21. **`ZMEmptyRaycast : MaskableGraphic`** (0-vertex transparent raycaster) & **`ZMNavigationGroup : MonoBehaviour, IZMTickable`** (`DefaultSelectable`, `PushGroup`, `PopGroup`, `RestoreOrFocusDefault`; SerializeFields: `m_DefaultSelectable`, `m_AutoPushOnEnable`, `m_RecoverLostFocus`, `m_AutoScrollSelectedIntoView`).
+
+---
+
+## 3. Micro-Kernel, Scopes, SPI & `ZMUIFactory`
+
+- **`ZMUIFactory`** (`ZM.UIKit.Components`): `EnsureCanvas`, `ResolveFont`, `DefaultFont`, plus 22 zero-reflection factory methods: `CreateText`, `CreateImage`, `CreateRawImage`, `CreateButton`, `CreateEmojiButton`, `CreateInput`, `CreateToggle`, `CreateDropdown`, `CreateSlider`, `CreateProgressBar`, `CreateEmptyRaycast`, `CreateTabGroup`, `CreateLoopScrollView`, `CreateMarquee`, `CreatePolygonImage`, `CreateEmojiPicker`, `CreateGuideMask`, `CreateRedDot`, `CreateSafeArea`, `CreateTooltip`, `CreateToast`, `CreateNavigationGroup`.
+- **`ZMUIKitServices`** (`ZM.UIKit.SPI`): `AssetProvider` (`IUIAssetProvider`), `AudioPlayer` (`IUIAudioPlayer`), `Localization` (`IUILocalizationBridge`), `TweenDriver` (`IUITweenDriver`), `RedDots` (`ZMRedDotTree`).
+- **Scopes**: `ZMWindowVisibilityScope.NotifyVisibilityChanged(bool, ZMVisibilityReason)` & `ZMWindowAssetScope.TrackHandle / ReleaseAllHandles`.
+- **Diagnostics**: `ZMCanvasBatchAnalyzer.AnalyzeCanvas(Canvas)`, `ZMUIPrefabLinter.ScanGameObjectHierarchy(...)`, `ZMUIKitSettings.ShowRaycastHitboxes = true/false`.
+
+---
+
+## 4. Performance Red Lines (Mandatory)
+
+1. Never hand-write raw `.prefab` YAML; use `ZMUIFactory` or `ZMUIKitAgentCLI.CompileBlueprint`.
+2. Never add persistent `Update()`; use `ZMUITickManager` (`IZMTickable`).
+3. Never allocate strings per-frame; use `ZMText.SetInt/SetFloat/SetCountdown/SetAbbreviated/RollNumberTo` or `SetCharArray`.
+4. Set `raycastTarget = false` on all pure display graphics; expand hit areas with negative `raycastPadding` or `ZMEmptyRaycast`.
+5. Never use UGUI `Mask` for rounded corners; use `ZMImage`/`ZMRawImage` SDF + `ZMVertexChannelPacker.EnsureCanvasChannels`.
+6. Enforce `localScale == (1,1,1)`, `anchoredPosition3D.z == 0`, and non-`LiberationSans` project `TMP_FontAsset`.
+7. Default outline is 1-Pass `ZMTextOutlineMode.Outer`; use 2-Pass `OuterTwoPass` only for cursive Arabic / overlapping headings.
+8. In `ZMLoopScrollView`, cache child views in `Dictionary<RectTransform, ViewCache>`, append via `AppendItems`, resize via `UpdateItemSize`.
+9. Never clone `new Material`; use `ZMMaterialPool`.
+10. With `ZMUI 2.0`, use `[ZM*]` prefixes (`[ZMButton]`, `[ZMLoopScrollView]`, etc.), run `UIEditorSettings.instance.InjectUIKitMappings()`, and never edit `*.Generated.cs`.
+
+---
+
+## 5. JSON Blueprint Schema v1.0 & `ZMUIKitAgentCLI`
+
+Top-level JSON:
+```json
+{
+  "schemaVersion": "1.0",
+  "name": "WindowName",
+  "referenceResolution": [1920, 1080],
+  "includeCanvas": false,
+  "attachWindowScopes": true,
+  "root": {
+    "type": "Panel | Container | VStack | HStack | ZMText | ZMImage | ZMRawImage | ZMButton | ZMEmojiButton | ZMInput | ZMToggle | ZMTabGroup | ZMProgressBar | ZMSlider | ZMDropdown | ZMEmptyRaycast | ZMLoopScrollView | ZMMarquee | ZMPolygonImage | ZMEmojiPicker | ZMGuideMask | ZMRedDot | ZMSafeArea | ZMTooltip | ZMToast | ZMNavigationGroup",
+    "name": "NodeName",
+    "zmuiBindPrefix": true,
+    "rect": { "preset": "Center", "sizeDelta": [1120, 680] },
+    "children": []
+  }
+}
+```
+
+Batchmode CLI (`ZM.UIKit.Editor.AI.ZMUIKitAgentCLI`):
+1. `CompileBlueprint`: `-zmuikitBlueprint <json> -zmuikitOutPrefab <Assets/...prefab> [-zmuikitResult <receipt.json>]`
+2. `AuditAsset`: `-zmuikitAudit <Assets/...prefab|unity> [-zmuikitReport <report.json>]` -> returns `ZMUIAuditReport` (`issueCount`, `estimatedBatches`, `redundantRaycastCount`, `issues[].fixHint`).
+3. `RenderPreview`: `-zmuikitPreview <Assets/...prefab|unity> -zmuikitPng <out.png> [-width 1920 -height 1080]` (omit `-nographics` to capture real GPU RenderTexture PNG).
+4. Skill Installer: `ZM.UIKit.Editor.ZMAISkillInstaller.InstallSkillToProject()` (Menu: `Window -> ZMUIKit -> Install AI Skill to Project (安装 AI 技能包)`).
