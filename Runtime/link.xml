@@ -1,0 +1,4 @@
+<linker>
+  <!-- Preserve ZMUIKit runtime types & serialized fields under IL2CPP High Stripping and HybridCLR -->
+  <assembly fullname="ZM.UIKit" preserve="all" />
+</linker>

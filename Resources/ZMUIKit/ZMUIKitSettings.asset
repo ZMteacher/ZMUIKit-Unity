@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26f057be1015140458ef3dea93c98ad1, type: 3}
+  m_Name: ZMUIKitSettings
+  m_EditorClassIdentifier: 
+  m_ShowRaycastHitboxes: 0
+  m_ValidHitboxColor: {r: 0.13333334, g: 0.92156863, b: 0.39215687, a: 0.92156863}
+  m_RedundantRaycastColor: {r: 1, g: 0.21960784, b: 0.21960784, a: 0.9411765}
+  m_VisualBoundsColor: {r: 1, g: 1, b: 1, a: 0.84313726}
+  m_HitboxBorderWidth: 2.5
+  m_HitboxFillAlpha: 0.14
+  m_RtlArabicSupport: 0
+  m_DefaultButtonHitExpansion: 20
+  m_DefaultButtonPressedScale: 1.05
