@@ -27,8 +27,8 @@ namespace ZM.UIKit.Editor
 
     /// <summary>
     /// Global Editor configuration controller for <see cref="ZMUIKitSettings"/>:
-    /// - Top menu bar entry <c>ZMUIKit</c> (Settings..., Select Settings Asset, Real-time Hitbox toggle);
-    /// - <c>Project Settings -&gt; ZMUIKit</c> (<see cref="SettingsProvider"/>) Scheme A panel;
+    /// - Top menu bar entry <c>ZMUIKit</c> (Settings..., Real-time Hitbox toggle);
+    /// - <c>Project Settings -&gt; ZMUIKit</c> (<see cref="SettingsProvider"/>) Scheme A panel (with built-in Locate Asset button);
     /// - Safe Undo-aware batch synchronization of Interaction Defaults preserving asymmetric custom hitboxes;
     /// - Real-time EditMode synchronization so Inspector <c>Graphic.raycastPadding</c> edits reflect immediately
     ///   in Scene &amp; Game views while guaranteeing 0 overhead when disabled.
@@ -96,7 +96,10 @@ namespace ZM.UIKit.Editor
             SettingsService.OpenProjectSettings(ProjectSettingsPath);
         }
 
-        [MenuItem(SelectSettingsAssetMenuPath, false, 1)]
+        /// <summary>
+        /// Pings and selects the active <see cref="ZMUIKitSettings"/> asset in the Project window.
+        /// Exposed inside <c>Project Settings -&gt; ZMUIKit</c> instead of cluttering the top menu bar.
+        /// </summary>
         public static void SelectSettingsAssetMenu()
         {
             ZMUIKitSettings settings = LoadOrCreateSettingsAsset();
@@ -761,6 +764,22 @@ namespace ZM.UIKit.Editor
                 () => ZMEditorGUI.SetAllCardsExpanded(asset, CardIds, true),
                 () => ZMEditorGUI.SetAllCardsExpanded(asset, CardIds, false));
 
+            if (showAssetLocateRow)
+            {
+                string assetPath = AssetDatabase.GetAssetPath(asset);
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    ZMEditorGUI.DrawMiniPath("配置文件", assetPath);
+                    GUILayout.FlexibleSpace();
+                    if (ZMEditorGUI.DrawCompactButton("定位配置文件", 22f, GUILayout.Width(104f)))
+                    {
+                        EditorGUIUtility.PingObject(asset);
+                        Selection.activeObject = asset;
+                    }
+                }
+                GUILayout.Space(4f);
+            }
+
             var so = new SerializedObject(asset);
 
             // Card: Interaction Defaults (Default Hit Expansion & Default Pressed Scale + Safe Batch Sync)
@@ -965,21 +984,6 @@ namespace ZM.UIKit.Editor
                     }
 
                     GUILayout.FlexibleSpace();
-
-                    if (showAssetLocateRow)
-                    {
-                        if (ZMEditorGUI.DrawCompactButton("定位配置文件", 24f, GUILayout.Width(104f)))
-                        {
-                            EditorGUIUtility.PingObject(asset);
-                            Selection.activeObject = asset;
-                        }
-                    }
-                }
-
-                if (showAssetLocateRow)
-                {
-                    string assetPath = AssetDatabase.GetAssetPath(asset);
-                    ZMEditorGUI.DrawMiniPath("配置文件路径", assetPath);
                 }
             }
             ZMEditorGUI.EndFeatureCard();

@@ -42,4 +42,5 @@ Material:
     - _Color: {r: 0, g: 0, b: 0, a: 0.72}
     - _HoleCenter: {r: 0, g: 0, b: 0, a: 0}
     - _HoleHalfSize: {r: 100, g: 40, b: 0, a: 0}
+    - _MaskRect: {r: -960, g: -540, b: 1920, a: 1080}
   m_BuildTextureStacks: []

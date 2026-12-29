@@ -38,6 +38,7 @@ namespace ZM.UIKit.Editor
         private readonly List<ZMLintIssue> m_LintIssues = new List<ZMLintIssue>(64);
         private string m_LintFolderPath = "Assets";
         private TMP_FontAsset m_LintTargetFont;
+        private string m_LastPreBuildAuditSummary;
         private Vector2 m_ScrollPos;
 
         public static bool IsOverdrawPreviewEnabled => s_OverdrawPreviewEnabled;
@@ -447,6 +448,20 @@ namespace ZM.UIKit.Editor
                         m_LintIssues.AddRange(ZMUIPrefabLinter.ScanPrefabsInFolder(m_LintFolderPath, m_LintTargetFont));
                     }
 
+                    if (GUILayout.Button("运行打包前规范审计 (JSON)", GUILayout.Height(26f)))
+                    {
+                        ZMBuildAuditReport audit = ZMTmpBuildPreprocessor.RunBuildAudit(
+                            clearDynamicFonts: false,
+                            writeJsonReport: true,
+                            customOutputPath: null);
+                        m_LastPreBuildAuditSummary =
+                            $"打包前规范审计已导出 {ZMTmpBuildPreprocessor.DefaultAuditReportRelativePath}：动态字体缓存 {audit.dynamicFontAssetsWithCache} · " +
+                            $"ZMText {audit.totalZMTextCount}（缺失本地化 Key {audit.missingLocalizationKeyCount}）· " +
+                            $"Emoji 合规 {(audit.emojiLiteFlagCompliancePassed ? "PASS" : "FAIL")}（未过滤 {audit.unfilteredEmojiTextCount}）· " +
+                            $"冗余射线 {audit.redundantRaycastTargetCount}/{audit.activeRaycastTargetCount}";
+                        Debug.Log("[ZMUIKit] " + m_LastPreBuildAuditSummary);
+                    }
+
                     using (new EditorGUI.DisabledScope(m_LintIssues.Count == 0))
                     {
                         if (GUILayout.Button($"一键批量修复 ({m_LintIssues.Count})", GUILayout.Height(26f)))
@@ -457,6 +472,12 @@ namespace ZM.UIKit.Editor
                             m_LintIssues.AddRange(ZMUIPrefabLinter.ScanActiveScene(m_LintTargetFont));
                         }
                     }
+                }
+
+                if (!string.IsNullOrEmpty(m_LastPreBuildAuditSummary))
+                {
+                    EditorGUILayout.Space(4f);
+                    EditorGUILayout.HelpBox(m_LastPreBuildAuditSummary, MessageType.Info);
                 }
             }
 

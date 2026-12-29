@@ -1173,7 +1173,8 @@ namespace ZM.UIKit.Tests.Editor
         [Test]
         public void TopLevelZMUIKitMenu_SettingsProvider_AndPersistedInteractionDefaults_AreValid()
         {
-            // 1. Verify top-level ZMUIKit menu items exist with Settings first (highest priority)
+            // 1. Verify top-level ZMUIKit menu items exist with Settings first (highest priority),
+            //    and redundant / internal developer menus have been cleanly removed from the top bar.
             MethodInfo openSettings = typeof(ZMUIKitSettingsEditor).GetMethod(
                 nameof(ZMUIKitSettingsEditor.OpenSettingsMenu),
                 BindingFlags.Public | BindingFlags.Static);
@@ -1185,7 +1186,7 @@ namespace ZM.UIKit.Tests.Editor
                 BindingFlags.Public | BindingFlags.Static);
 
             Assert.IsNotNull(openSettings);
-            Assert.IsNotNull(selectAsset);
+            Assert.IsNotNull(selectAsset, "SelectSettingsAssetMenu method must remain callable via Settings panel & code.");
             Assert.IsNotNull(toggleHitbox);
 
             MenuItem settingsAttr = openSettings.GetCustomAttribute<MenuItem>();
@@ -1193,40 +1194,51 @@ namespace ZM.UIKit.Tests.Editor
             MenuItem hitboxAttr = toggleHitbox.GetCustomAttribute<MenuItem>();
 
             Assert.IsNotNull(settingsAttr);
-            Assert.IsNotNull(selectAttr);
+            Assert.IsNull(selectAttr, "SelectSettingsAssetMenu must not clutter the top menu bar (integrated into Settings panel).");
             Assert.IsNotNull(hitboxAttr);
             Assert.AreEqual("ZMUIKit/全局设置 (Settings...)", settingsAttr.menuItem);
-            Assert.AreEqual("ZMUIKit/定位配置文件 (Select Settings Asset)", selectAttr.menuItem);
             Assert.AreEqual("ZMUIKit/全局显示实时点击热区", hitboxAttr.menuItem);
-            Assert.Less(settingsAttr.priority, selectAttr.priority, "Settings... must appear first in ZMUIKit menu.");
-            Assert.Less(selectAttr.priority, hitboxAttr.priority, "Select Settings Asset must precede Hitbox toggle.");
+            Assert.Less(settingsAttr.priority, hitboxAttr.priority, "Settings... must appear before Hitbox toggle.");
 
-            // Verify editor tools are unified under top-level ZMUIKit/ (no legacy Window/ZMUIKit left behind)
-            (Type type, string methodName, string expectedPrefix)[] toolMenus =
+            // Verify retained core editor tools are unified under top-level ZMUIKit/
+            (Type type, string methodName, string expectedPrefix)[] retainedToolMenus =
             {
                 (typeof(ZMUIProfilerWindow), nameof(ZMUIProfilerWindow.OpenWindow), "ZMUIKit/"),
-                (typeof(ZMTmpBuildPreprocessor), nameof(ZMTmpBuildPreprocessor.RunManualPreBuildAudit), "ZMUIKit/"),
                 (typeof(ZMUIKitMigrationWindow), nameof(ZMUIKitMigrationWindow.OpenWindow), "ZMUIKit/"),
-                (typeof(ZMUIBindHelperWindow), nameof(ZMUIBindHelperWindow.OpenWindow), "ZMUIKit/"),
                 (typeof(ZMFontAssetBakerWindow), nameof(ZMFontAssetBakerWindow.ShowWindow), "ZMUIKit/"),
                 (typeof(ZMTextGradientBakerWindow), nameof(ZMTextGradientBakerWindow.OpenWindow), "ZMUIKit/"),
                 (typeof(ZMEmojiAtlasBuilderWindow), nameof(ZMEmojiAtlasBuilderWindow.OpenWindow), "ZMUIKit/"),
-                (typeof(ZMComponentIconBinder), nameof(ZMComponentIconBinder.BindAllIcons), "ZMUIKit/"),
                 (typeof(ZMAISkillInstaller), nameof(ZMAISkillInstaller.InstallSkillMenu), "ZMUIKit/")
             };
-            for (int i = 0; i < toolMenus.Length; i++)
+            for (int i = 0; i < retainedToolMenus.Length; i++)
             {
-                MethodInfo mi = toolMenus[i].type.GetMethod(toolMenus[i].methodName, BindingFlags.Public | BindingFlags.Static);
-                Assert.IsNotNull(mi, $"Missing menu method {toolMenus[i].type.Name}.{toolMenus[i].methodName}");
+                MethodInfo mi = retainedToolMenus[i].type.GetMethod(retainedToolMenus[i].methodName, BindingFlags.Public | BindingFlags.Static);
+                Assert.IsNotNull(mi, $"Missing menu method {retainedToolMenus[i].type.Name}.{retainedToolMenus[i].methodName}");
                 MenuItem attr = mi.GetCustomAttribute<MenuItem>();
-                Assert.IsNotNull(attr, $"{toolMenus[i].type.Name}.{toolMenus[i].methodName} missing [MenuItem].");
-                Assert.IsTrue(attr.menuItem.StartsWith(toolMenus[i].expectedPrefix, StringComparison.Ordinal),
+                Assert.IsNotNull(attr, $"{retainedToolMenus[i].type.Name}.{retainedToolMenus[i].methodName} missing [MenuItem].");
+                Assert.IsTrue(attr.menuItem.StartsWith(retainedToolMenus[i].expectedPrefix, StringComparison.Ordinal),
                     $"Expected unified top-level ZMUIKit menu path, got '{attr.menuItem}'.");
                 Assert.Greater(attr.priority, hitboxAttr.priority,
                     $"Tool menu '{attr.menuItem}' must appear after Settings and Hitbox toggle.");
             }
 
-            // Verify GameObject/UI/ZMUIKit/ZMButton menu label is no longer hardcoding (1.05x)
+            // Verify redundant/internal methods keep their public API intact while exposing no top-level [MenuItem]
+            (Type type, string methodName)[] cleanedMenus =
+            {
+                (typeof(ZMUIKitSettingsEditor), nameof(ZMUIKitSettingsEditor.SelectSettingsAssetMenu)),
+                (typeof(ZMTmpBuildPreprocessor), nameof(ZMTmpBuildPreprocessor.RunManualPreBuildAudit)),
+                (typeof(ZMUIBindHelperWindow), nameof(ZMUIBindHelperWindow.OpenWindow)),
+                (typeof(ZMComponentIconBinder), nameof(ZMComponentIconBinder.BindAllIcons))
+            };
+            for (int i = 0; i < cleanedMenus.Length; i++)
+            {
+                MethodInfo mi = cleanedMenus[i].type.GetMethod(cleanedMenus[i].methodName, BindingFlags.Public | BindingFlags.Static);
+                Assert.IsNotNull(mi, $"Public API {cleanedMenus[i].type.Name}.{cleanedMenus[i].methodName} must remain preserved.");
+                MenuItem attr = mi.GetCustomAttribute<MenuItem>();
+                Assert.IsNull(attr, $"{cleanedMenus[i].type.Name}.{cleanedMenus[i].methodName} should not expose a redundant top-level [MenuItem].");
+            }
+
+            // Verify GameObject/ZMUIKit/ZMButton menu label is no longer hardcoding (1.05x)
             MethodInfo createBtnMenu = typeof(ZMUIMenuOptions).GetMethod(
                 nameof(ZMUIMenuOptions.CreateZMButton),
                 BindingFlags.Public | BindingFlags.Static);

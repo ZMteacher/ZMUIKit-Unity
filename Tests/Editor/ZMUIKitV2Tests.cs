@@ -161,6 +161,241 @@ namespace ZM.UIKit.Editor.Tests
             }
         }
 
+        [Test]
+        public void ZMGuideMask_AsymmetricNotchSafeArea_FullBleedCoversRootCanvas_AndMaskRectMatchesRaycastSpace()
+        {
+            ZMUITickManager.ResetStatics();
+            ZMScreenSafeAreaMonitor.ResetStatics();
+
+            var canvasGo = new GameObject("NotchGuideCanvas", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                // Simulate 1920x1080 landscape phone with 120px left notch (asymmetric safe area)
+                ZMScreenSafeAreaMonitor.SetTestScreenMetrics(
+                    new Rect(120f, 0f, 1800f, 1080f),
+                    1920,
+                    1080,
+                    ScreenOrientation.LandscapeLeft);
+
+                RectTransform canvasRt = canvasGo.GetComponent<RectTransform>();
+                canvasRt.sizeDelta = new Vector2(1920f, 1080f);
+
+                var safeGo = new GameObject("SafeAreaRoot", typeof(RectTransform), typeof(ZMSafeArea));
+                safeGo.transform.SetParent(canvasGo.transform, false);
+                RectTransform safeRt = safeGo.GetComponent<RectTransform>();
+                ZMSafeArea safeArea = safeGo.GetComponent<ZMSafeArea>();
+                safeArea.ApplySafeArea(force: true);
+
+                // Target button inside asymmetric SafeAreaRoot
+                var targetGo = new GameObject("TargetBtn", typeof(RectTransform));
+                targetGo.transform.SetParent(safeGo.transform, false);
+                RectTransform targetRt = targetGo.GetComponent<RectTransform>();
+                targetRt.anchorMin = new Vector2(0.5f, 0.5f);
+                targetRt.anchorMax = new Vector2(0.5f, 0.5f);
+                targetRt.anchoredPosition = new Vector2(180f, -60f);
+                targetRt.sizeDelta = new Vector2(160f, 70f);
+
+                // Mistakenly nest ZMGuideMask INSIDE SafeAreaRoot -> FullBleedToRootCanvas must expand to full 1920x1080
+                var maskGo = new GameObject("NestedGuideMask", typeof(RectTransform), typeof(ZMGuideMask));
+                maskGo.transform.SetParent(safeGo.transform, false);
+                ZMGuideMask mask = maskGo.GetComponent<ZMGuideMask>();
+                Assert.IsTrue(mask.FullBleedToRootCanvas, "FullBleedToRootCanvas should default to true.");
+
+                Canvas.ForceUpdateCanvases();
+                mask.FocusOn(targetRt, new Vector2(10f, 10f), 12f, transitionDuration: 0f);
+
+                // 1. Verify full-bleed world corners match root Canvas 100% (no 120px left-notch leak edge)
+                var rootCorners = new Vector3[4];
+                var maskCorners = new Vector3[4];
+                canvasRt.GetWorldCorners(rootCorners);
+                mask.rectTransform.GetWorldCorners(maskCorners);
+                for (int i = 0; i < 4; i++)
+                {
+                    Assert.AreEqual(rootCorners[i].x, maskCorners[i].x, 0.05f, $"Full-bleed corner[{i}].x must match root Canvas.");
+                    Assert.AreEqual(rootCorners[i].y, maskCorners[i].y, 0.05f, $"Full-bleed corner[{i}].y must match root Canvas.");
+                }
+
+                // 2. Verify shader _MaskRect matches mask.rectTransform.rect and UV reconstruction equals C# raycast local space
+                Material mat = mask.defaultMaterial;
+                Assert.IsNotNull(mat);
+                Assert.IsTrue(mat.HasProperty("_MaskRect"), "ZM/UI/GuideMask shader must declare _MaskRect.");
+
+                Vector4 maskRectVec = mat.GetVector("_MaskRect");
+                Rect expectedRect = mask.rectTransform.rect;
+                Assert.AreEqual(expectedRect.xMin, maskRectVec.x, 0.01f);
+                Assert.AreEqual(expectedRect.yMin, maskRectVec.y, 0.01f);
+                Assert.AreEqual(expectedRect.width, maskRectVec.z, 0.01f);
+                Assert.AreEqual(expectedRect.height, maskRectVec.w, 0.01f);
+
+                // Check shader _HoleCenter matches mask.HoleCenter and reconstructing UV -> localPos aligns with target center
+                Vector4 shaderHoleCenter = mat.GetVector("_HoleCenter");
+                Assert.AreEqual(mask.HoleCenter.x, shaderHoleCenter.x, 0.01f);
+                Assert.AreEqual(mask.HoleCenter.y, shaderHoleCenter.y, 0.01f);
+
+                Vector2 uvAtHoleCenter = new Vector2(
+                    (mask.HoleCenter.x - maskRectVec.x) / maskRectVec.z,
+                    (mask.HoleCenter.y - maskRectVec.y) / maskRectVec.w);
+                Vector2 shaderReconstructedLocal = new Vector2(
+                    maskRectVec.x + uvAtHoleCenter.x * maskRectVec.z,
+                    maskRectVec.y + uvAtHoleCenter.y * maskRectVec.w);
+
+                Assert.AreEqual(mask.HoleCenter.x, shaderReconstructedLocal.x, 0.01f);
+                Assert.AreEqual(mask.HoleCenter.y, shaderReconstructedLocal.y, 0.01f);
+                Assert.IsTrue(mask.IsLocalPointInsideCutout(shaderReconstructedLocal),
+                    "Shader UV-reconstructed hole center must be strictly inside C# IsLocalPointInsideCutout.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvasGo);
+                ZMScreenSafeAreaMonitor.ResetStatics();
+                ZMUITickManager.ResetStatics();
+            }
+        }
+
+        [Test]
+        public void ZMSafeAreaAndGuideMask_180DegreeLandscapeFlipAndTargetMove_AutoTrackAndSleepWhenIdle()
+        {
+            ZMUITickManager.ResetStatics();
+            ZMScreenSafeAreaMonitor.ResetStatics();
+
+            var canvasGo = new GameObject("FlipTrackCanvas", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                // Initial state: 1920x1080 LandscapeLeft with 120px notch on the LEFT
+                ZMScreenSafeAreaMonitor.SetTestScreenMetrics(
+                    new Rect(120f, 0f, 1800f, 1080f),
+                    1920,
+                    1080,
+                    ScreenOrientation.LandscapeLeft);
+
+                RectTransform canvasRt = canvasGo.GetComponent<RectTransform>();
+                canvasRt.sizeDelta = new Vector2(1920f, 1080f);
+
+                var safeGo = new GameObject("SafeAreaRoot", typeof(RectTransform), typeof(ZMSafeArea));
+                safeGo.transform.SetParent(canvasGo.transform, false);
+                RectTransform safeRt = safeGo.GetComponent<RectTransform>();
+                ZMSafeArea safeArea = safeGo.GetComponent<ZMSafeArea>();
+
+                var targetGo = new GameObject("TrackedTargetBtn", typeof(RectTransform));
+                targetGo.transform.SetParent(safeGo.transform, false);
+                RectTransform targetRt = targetGo.GetComponent<RectTransform>();
+                targetRt.anchorMin = new Vector2(0.5f, 0.5f);
+                targetRt.anchorMax = new Vector2(0.5f, 0.5f);
+                targetRt.anchoredPosition = new Vector2(0f, 0f);
+                targetRt.sizeDelta = new Vector2(140f, 60f);
+
+                var maskGo = new GameObject("RootGuideMask", typeof(RectTransform), typeof(ZMGuideMask));
+                maskGo.transform.SetParent(canvasGo.transform, false);
+                ZMGuideMask mask = maskGo.GetComponent<ZMGuideMask>();
+
+                Canvas.ForceUpdateCanvases();
+                mask.FocusOn(targetRt, new Vector2(8f, 8f), 10f, transitionDuration: 0f);
+
+                Assert.AreEqual(120f / 1920f, safeRt.anchorMin.x, 0.001f);
+                Assert.AreEqual(1f, safeRt.anchorMax.x, 0.001f);
+                Vector2 initialHoleCenter = mask.HoleCenter; // +60 in root canvas space
+
+                // 1. Simulate 180-degree flip: SAME 1920x1080 resolution, notch swaps from LEFT to RIGHT
+                ZMScreenSafeAreaMonitor.SetTestScreenMetrics(
+                    new Rect(0f, 0f, 1800f, 1080f),
+                    1920,
+                    1080,
+                    ScreenOrientation.LandscapeRight);
+
+                ZMUITickManager.TickManual(0.016f, 0.016f);
+
+                Assert.AreEqual(0f, safeRt.anchorMin.x, 0.001f, "180° flip must move ZMSafeArea.anchorMin.x to 0.");
+                Assert.AreEqual(1800f / 1920f, safeRt.anchorMax.x, 0.001f, "180° flip must move ZMSafeArea.anchorMax.x to 1800/1920.");
+                Assert.AreEqual(initialHoleCenter.x - 120f, mask.HoleCenter.x, 0.5f,
+                    "ZMGuideMask hole must automatically follow target by -120px after 180° landscape flip.");
+
+                // 2. Simulate layout/scroll shifting the target button dynamically
+                targetRt.anchoredPosition += new Vector2(150f, -80f);
+                ZMUITickManager.TickManual(0.016f, 0.016f);
+
+                Assert.AreEqual(initialHoleCenter.x - 120f + 150f, mask.HoleCenter.x, 0.5f,
+                    "ZMGuideMask must track horizontal target movement.");
+                Assert.AreEqual(initialHoleCenter.y - 80f, mask.HoleCenter.y, 0.5f,
+                    "ZMGuideMask must track vertical target movement.");
+
+                // 3. HideMask clears focused reference cleanly
+                mask.HideMask();
+                Assert.IsNull(mask.FocusedTarget, "HideMask must release focused target reference.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvasGo);
+            }
+
+            // 4. Once all ZMSafeArea & ZMGuideMask are destroyed, shared monitor must auto-unregister (0 active ticks)
+            Assert.AreEqual(0, ZMScreenSafeAreaMonitor.ActiveListenerCount, "No safe-area listeners should remain.");
+            Assert.IsFalse(ZMScreenSafeAreaMonitor.IsMonitoring, "Shared monitor must stop monitoring when idle.");
+            Assert.AreEqual(0, ZMUITickManager.ActiveCount, "Idle state must maintain 0 active ZMUITickManager entries.");
+
+            ZMScreenSafeAreaMonitor.ResetStatics();
+            ZMUITickManager.ResetStatics();
+        }
+
+        [Test]
+        public void ZMGuideMask_ClampRectToSafeArea_ClampsOutOfBoundsBubbleStrictlyInsideSafeArea()
+        {
+            ZMScreenSafeAreaMonitor.ResetStatics();
+            var canvasGo = new GameObject("ClampCanvas", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                // Left notch 120, bottom home bar 60, right margin 80, top status bar 40 on 1920x1080
+                ZMScreenSafeAreaMonitor.SetTestScreenMetrics(
+                    new Rect(120f, 60f, 1720f, 980f),
+                    1920,
+                    1080,
+                    ScreenOrientation.LandscapeLeft);
+
+                RectTransform canvasRt = canvasGo.GetComponent<RectTransform>();
+                canvasRt.sizeDelta = new Vector2(1920f, 1080f);
+                Canvas canvas = canvasGo.GetComponent<Canvas>();
+
+                var tipGo = new GameObject("GuideBubbleTip", typeof(RectTransform));
+                tipGo.transform.SetParent(canvasGo.transform, false);
+                RectTransform tipRt = tipGo.GetComponent<RectTransform>();
+                tipRt.anchorMin = new Vector2(0.5f, 0.5f);
+                tipRt.anchorMax = new Vector2(0.5f, 0.5f);
+                tipRt.sizeDelta = new Vector2(300f, 120f);
+                // Push far into left notch & top bar
+                tipRt.anchoredPosition = new Vector2(-920f, 520f);
+
+                Vector2 pad = new Vector2(16f, 16f);
+                bool clamped = ZMGuideMask.ClampRectToSafeArea(tipRt, canvas, pad);
+                Assert.IsTrue(clamped, "Out-of-bounds bubble must be clamped into safe area.");
+
+                var corners = new Vector3[4];
+                tipRt.GetWorldCorners(corners);
+                Matrix4x4 worldToRoot = canvasRt.worldToLocalMatrix;
+
+                float expectedSafeMinX = -960f + 120f + pad.x;
+                float expectedSafeMaxX = 960f - 80f - pad.x;
+                float expectedSafeMinY = -540f + 60f + pad.y;
+                float expectedSafeMaxY = 540f - 40f - pad.y;
+
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 local = worldToRoot.MultiplyPoint3x4(corners[i]);
+                    Assert.GreaterOrEqual(local.x, expectedSafeMinX - 0.05f, $"Corner[{i}].x must not enter left notch.");
+                    Assert.LessOrEqual(local.x, expectedSafeMaxX + 0.05f, $"Corner[{i}].x must not exceed right safe edge.");
+                    Assert.GreaterOrEqual(local.y, expectedSafeMinY - 0.05f, $"Corner[{i}].y must not enter bottom home bar.");
+                    Assert.LessOrEqual(local.y, expectedSafeMaxY + 0.05f, $"Corner[{i}].y must not enter top bar.");
+                }
+
+                // Calling again when already inside safe area should be a no-op
+                bool clampedAgain = ZMGuideMask.ClampRectToSafeArea(tipRt, canvas, pad);
+                Assert.IsFalse(clampedAgain, "Already-safe bubble should not be moved again.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvasGo);
+                ZMScreenSafeAreaMonitor.ResetStatics();
+            }
+        }
+
         // =========================================================================
         // 4. ZMTextEditorGuard (Accidental Bottom MaterialEditor Edit Auto-Intercept)
         // =========================================================================

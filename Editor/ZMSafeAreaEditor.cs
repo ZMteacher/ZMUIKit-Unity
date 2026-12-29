@@ -106,7 +106,7 @@ namespace ZM.UIKit.Editor
                     RefreshTargets();
                 }
 
-                ZMEditorGUI.DrawCardTip("纯事件驱动（OnRectTransformDimensionsChange），零常驻 Update 开销，自动响应横竖屏旋转与折叠屏展开。");
+                ZMEditorGUI.DrawCardTip("事件驱动 + 单点共享轻量安全区监视器（静默态 0 Update），自动响应横竖屏旋转、180° 同尺寸横屏翻转与折叠屏展开。");
             }
             ZMEditorGUI.EndFeatureCard();
 

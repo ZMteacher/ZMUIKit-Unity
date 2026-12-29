@@ -142,6 +142,234 @@ namespace ZM.UIKit.Tests.Editor
             Assert.AreEqual(0f, noShift, 0.001f);
         }
 
+        [Test]
+        public void ZMInput_ResolveKeyboardHeightWithFallback_HandlesNativeJniAndZeroFallback()
+        {
+            // 1. Native TouchScreenKeyboard.area wins when valid (e.g. iOS)
+            float nativeH = ZMInput.ResolveKeyboardHeightWithFallback(
+                keyboardVisible: true,
+                nativeKeyboardArea: new Rect(0f, 0f, 1170f, 840f),
+                platformMeasuredHeightPx: 500f,
+                screenWidth: 1170f,
+                screenHeight: 2532f,
+                visibleElapsedSeconds: 0.5f);
+            Assert.AreEqual(840f, nativeH, 0.001f);
+
+            // 2. Android JNI height wins when TouchScreenKeyboard.area is Rect.zero
+            float jniH = ZMInput.ResolveKeyboardHeightWithFallback(
+                keyboardVisible: true,
+                nativeKeyboardArea: Rect.zero,
+                platformMeasuredHeightPx: 540f,
+                screenWidth: 2400f,
+                screenHeight: 1080f,
+                visibleElapsedSeconds: 0.05f);
+            Assert.AreEqual(540f, jniH, 0.001f);
+
+            // 3. Before grace delay, zero JNI returns 0 (avoids premature jump during IME slide-in)
+            float graceH = ZMInput.ResolveKeyboardHeightWithFallback(
+                keyboardVisible: true,
+                nativeKeyboardArea: Rect.zero,
+                platformMeasuredHeightPx: 0f,
+                screenWidth: 2400f,
+                screenHeight: 1080f,
+                visibleElapsedSeconds: 0.05f,
+                fallbackDelaySeconds: 0.20f);
+            Assert.AreEqual(0f, graceH, 0.001f);
+
+            // 4. After grace delay, landscape falls back to 48% and portrait falls back to 38%
+            float landscapeFallback = ZMInput.ResolveKeyboardHeightWithFallback(
+                keyboardVisible: true,
+                nativeKeyboardArea: Rect.zero,
+                platformMeasuredHeightPx: 0f,
+                screenWidth: 2400f,
+                screenHeight: 1080f,
+                visibleElapsedSeconds: 0.25f,
+                fallbackDelaySeconds: 0.20f);
+            Assert.AreEqual(1080f * 0.48f, landscapeFallback, 0.01f);
+
+            float portraitFallback = ZMInput.ResolveKeyboardHeightWithFallback(
+                keyboardVisible: true,
+                nativeKeyboardArea: Rect.zero,
+                platformMeasuredHeightPx: 0f,
+                screenWidth: 1080f,
+                screenHeight: 2400f,
+                visibleElapsedSeconds: 0.25f,
+                fallbackDelaySeconds: 0.20f);
+            Assert.AreEqual(2400f * 0.38f, portraitFallback, 0.01f);
+
+            // 5. Keyboard closed & JNI 0 returns 0
+            float closedH = ZMInput.ResolveKeyboardHeightWithFallback(
+                keyboardVisible: false,
+                nativeKeyboardArea: Rect.zero,
+                platformMeasuredHeightPx: 0f,
+                screenWidth: 2400f,
+                screenHeight: 1080f,
+                visibleElapsedSeconds: 1.0f);
+            Assert.AreEqual(0f, closedH, 0.001f);
+
+            // 6. Reliable platform measurement (e.g. Android JNI WindowInsets succeeded) reporting 0
+            // must NEVER trigger 48%/38% Tier 3 fake fallback even when keyboardVisible stays true
+            // (regression for IME down-arrow dismiss locking panel in mid-air).
+            float reliableZeroLandscape = ZMInput.ResolveKeyboardHeightWithFallback(
+                keyboardVisible: true,
+                nativeKeyboardArea: Rect.zero,
+                platformMeasuredHeightPx: 0f,
+                screenWidth: 2400f,
+                screenHeight: 1080f,
+                visibleElapsedSeconds: 2.0f,
+                fallbackDelaySeconds: 0.20f,
+                platformMeasurementReliable: true);
+            Assert.AreEqual(0f, reliableZeroLandscape, 0.001f,
+                "Reliable JNI 0px must never be overridden by 48% landscape fallback.");
+
+            float reliableZeroPortrait = ZMInput.ResolveKeyboardHeightWithFallback(
+                keyboardVisible: true,
+                nativeKeyboardArea: Rect.zero,
+                platformMeasuredHeightPx: 0f,
+                screenWidth: 1080f,
+                screenHeight: 2400f,
+                visibleElapsedSeconds: 2.0f,
+                fallbackDelaySeconds: 0.20f,
+                platformMeasurementReliable: true);
+            Assert.AreEqual(0f, reliableZeroPortrait, 0.001f,
+                "Reliable JNI 0px must never be overridden by 38% portrait fallback.");
+        }
+
+        [Test]
+        public void ZMInput_IosDockedAndIpadFloatingKeyboardRect_ComputesAccurate2DOcclusion()
+        {
+            // 1. iPhone portrait docked keyboard (top-left TouchScreenKeyboard.area origin: y = 2532 - 840 = 1692)
+            Rect iphoneTopLeftArea = new Rect(0f, 1692f, 1170f, 840f);
+            Rect iphoneBottomLeft = ZMInput.NormalizeNativeKeyboardAreaToScreenRect(
+                iphoneTopLeftArea,
+                screenWidth: 1170f,
+                screenHeight: 2532f,
+                areaUsesTopLeftOrigin: true);
+            Assert.AreEqual(0f, iphoneBottomLeft.yMin, 0.01f);
+            Assert.AreEqual(840f, iphoneBottomLeft.yMax, 0.01f);
+
+            // Also verify bottom-left docked origin normalizes identically
+            Rect iphoneAlreadyBottomLeft = ZMInput.NormalizeNativeKeyboardAreaToScreenRect(
+                new Rect(0f, 0f, 1170f, 840f),
+                screenWidth: 1170f,
+                screenHeight: 2532f,
+                areaUsesTopLeftOrigin: true);
+            Assert.AreEqual(0f, iphoneAlreadyBottomLeft.yMin, 0.01f);
+            Assert.AreEqual(840f, iphoneAlreadyBottomLeft.yMax, 0.01f);
+
+            Rect iphoneInput = new Rect(100f, 140f, 970f, 110f);
+            float iphoneShift = ZMInput.ComputeAvoidanceOffsetYForKeyboardRect(
+                iphoneInput,
+                iphoneBottomLeft,
+                extraPadding: 16f,
+                canvasScaleFactor: 2f,
+                screenHeight: 2532f);
+            // (840 + 16 - 140) / 2 = 358
+            Assert.AreEqual(358f, iphoneShift, 0.01f);
+
+            // 2. iPad landscape (2388 x 1668) floating keyboard on the LEFT side:
+            // right-side input must NOT be pushed upward (zero horizontal overlap).
+            Rect ipadRightInput = new Rect(1280f, 160f, 920f, 90f);
+            Rect ipadFloatingLeftArea = new Rect(80f, 920f, 640f, 520f); // top-left -> bottom-left y=[228..748]
+            Rect ipadFloatingLeftBl = ZMInput.NormalizeNativeKeyboardAreaToScreenRect(
+                ipadFloatingLeftArea,
+                screenWidth: 2388f,
+                screenHeight: 1668f,
+                areaUsesTopLeftOrigin: true);
+            Assert.AreEqual(228f, ipadFloatingLeftBl.yMin, 0.01f);
+            Assert.AreEqual(748f, ipadFloatingLeftBl.yMax, 0.01f);
+
+            float noShiftLeftFloat = ZMInput.ComputeAvoidanceOffsetYForKeyboardRect(
+                ipadRightInput,
+                ipadFloatingLeftBl,
+                extraPadding: 16f,
+                canvasScaleFactor: 1f,
+                screenHeight: 1668f);
+            Assert.AreEqual(0f, noShiftLeftFloat, 0.001f,
+                "iPad floating keyboard on the opposite side must not push the input.");
+
+            // 3. iPad floating keyboard dragged over the RIGHT-side input -> exact overlap push-up
+            Rect ipadFloatingOverRight = ZMInput.NormalizeNativeKeyboardAreaToScreenRect(
+                new Rect(1320f, 960f, 640f, 520f), // bottom-left y=[188..708]
+                screenWidth: 2388f,
+                screenHeight: 1668f,
+                areaUsesTopLeftOrigin: true);
+            float overlapFloatShift = ZMInput.ComputeAvoidanceOffsetYForKeyboardRect(
+                ipadRightInput,
+                ipadFloatingOverRight,
+                extraPadding: 16f,
+                canvasScaleFactor: 1f,
+                screenHeight: 1668f);
+            // (708 + 16) - 160 = 564
+            Assert.AreEqual(564f, overlapFloatShift, 0.01f);
+
+            // 4. iPad floating keyboard placed ABOVE the right-side input -> does not occlude input -> 0 shift
+            Rect ipadFloatingAboveRight = ZMInput.NormalizeNativeKeyboardAreaToScreenRect(
+                new Rect(1320f, 120f, 640f, 520f), // bottom-left y=[1028..1548], strictly above input yMax=250
+                screenWidth: 2388f,
+                screenHeight: 1668f,
+                areaUsesTopLeftOrigin: true);
+            float noShiftAboveFloat = ZMInput.ComputeAvoidanceOffsetYForKeyboardRect(
+                ipadRightInput,
+                ipadFloatingAboveRight,
+                extraPadding: 16f,
+                canvasScaleFactor: 1f,
+                screenHeight: 1668f);
+            Assert.AreEqual(0f, noShiftAboveFloat, 0.001f,
+                "iPad floating keyboard strictly above the input must not push the input.");
+        }
+
+        [Test]
+        public void ZMInput_ResolveSafeAvoidanceTarget_EscapesLayoutGroupAndRectMask2D()
+        {
+            var canvasGo = new GameObject("AvoidCanvas", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                var panelGo = new GameObject("DialogPanel", typeof(RectTransform));
+                panelGo.transform.SetParent(canvasGo.transform, false);
+
+                var scrollGo = new GameObject("ScrollView", typeof(RectTransform), typeof(ScrollRect));
+                scrollGo.transform.SetParent(panelGo.transform, false);
+
+                var viewportGo = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
+                viewportGo.transform.SetParent(scrollGo.transform, false);
+
+                var contentGo = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup));
+                contentGo.transform.SetParent(viewportGo.transform, false);
+
+                var rowGo = new GameObject("InputRow", typeof(RectTransform));
+                rowGo.transform.SetParent(contentGo.transform, false);
+
+                var inputGo = new GameObject("Input", typeof(RectTransform), typeof(ZMInput));
+                inputGo.transform.SetParent(rowGo.transform, false);
+
+                // Null configuredTarget must climb above VerticalLayoutGroup, RectMask2D, and ScrollRect (never root Canvas)
+                RectTransform autoResolved = ZMInput.ResolveSafeAvoidanceTarget(null, inputGo.transform);
+                Assert.AreSame(scrollGo.GetComponent<RectTransform>(), autoResolved,
+                    "Auto-resolved avoidance target must climb above LayoutGroup and RectMask2D to the movable container.");
+
+                // Explicit target directly inside VerticalLayoutGroup must climb to the LayoutGroup container itself
+                RectTransform climbedFromLayout = ZMInput.ResolveSafeAvoidanceTarget(
+                    rowGo.GetComponent<RectTransform>(),
+                    inputGo.transform);
+                Assert.AreSame(contentGo.GetComponent<RectTransform>(), climbedFromLayout,
+                    "Configured target managed by a parent LayoutGroup must climb to avoid LayoutRebuilder snap-back.");
+
+                // Explicit safe panel target must be honored directly
+                RectTransform explicitPanel = ZMInput.ResolveSafeAvoidanceTarget(
+                    panelGo.GetComponent<RectTransform>(),
+                    inputGo.transform);
+                Assert.AreSame(panelGo.GetComponent<RectTransform>(), explicitPanel);
+
+                // Root Canvas itself must never be shifted
+                Assert.IsNull(ZMInput.ResolveSafeAvoidanceTarget(canvasGo.GetComponent<RectTransform>(), inputGo.transform));
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvasGo);
+            }
+        }
+
         // =========================================================================
         // 3. Lossless Migration Wizard Tests
         // =========================================================================

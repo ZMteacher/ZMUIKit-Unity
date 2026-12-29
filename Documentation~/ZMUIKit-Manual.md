@@ -37,7 +37,7 @@
   - `ZMTextOutlineMode.OuterTwoPass` *(On-Demand 2-Pass)*: Layered "outline base + full face top" 2-Pass SDF shader (`Shaders/ZMTMP_SDF_Outer2Pass.shader`) with positive `_FaceDilate` compensation — explicitly selected by developers for cursive Arabic ligatures and tightly overlapping artistic display headings where 1-Pass adjacent glyph outlines would cut into neighboring faces.
   - Automatically synchronizes fallback `TMP_SubMeshUI` nodes (matching the selected 1-Pass or 2-Pass mode) while skipping Emoji sprite sub-meshes, and never mutates `font.material`.
 - **Zero-Vertex-Doubling `1×32` LUT Multi-Stop Metallic Gradient Text**:
-  - Open **`Window -> ZMUIKit -> Text Gradient LUT Baker`** to bake any 3-stop / 5-stop `Gradient` into a tiny `1×32` PNG LUT and generate a TMP `Material Preset` bound to `_FaceTex` (optional `_FaceUVSpeedX/Y` shimmer scroll).
+  - Open **`ZMUIKit -> 文字渐变 LUT 烘焙 (Text Gradient LUT Baker)`** to bake any 3-stop / 5-stop `Gradient` into a tiny `1×32` PNG LUT and generate a TMP `Material Preset` bound to `_FaceTex` (optional `_FaceUVSpeedX/Y` shimmer scroll).
 - **Global Style Propagation**:
   - Select any `ZMTextStylePreset` asset and click **`Apply to Open Scenes & Prefabs`** in the Inspector to refresh all matching `ZMText` components in one click.
 
@@ -55,9 +55,9 @@
 - **`ZMButton`**: Global/override click cooldown, double-click, accelerating long-press repeat (`ZMUITickManager`), DPI-aware millimeter drag-cancel, parent `ScrollRect` drag pass-through, and `IUIAudioPlayer` key isolation. Hit-area expansion/shrinking is controlled directly by Unity's native 4-direction `Graphic.raycastPadding` (`Left, Bottom, Right, Top`, negative = expand outward) on its target `Graphic` (`ZMImage` / `ZMEmptyRaycast` / etc.).
 - **`ZMEmptyRaycast`**: 0-vertex, 0-DrawCall, 0-Overdraw transparent hit-receiver using Unity's native 4-direction `Graphic.raycastPadding`.
 - **`ZMInput`**: Grapheme-cluster / UTF-16 surrogate & ZWJ safe length clamping (`SafeGraphemeLimit`) + cross-platform soft keyboard avoidance (including Android `DecorView.getWindowVisibleDisplayFrame` fallback).
-- **`ZMSafeArea`**: Event-driven notch/foldable/ultrawide (`maxAspectRatio`) adaptation.
+- **`ZMSafeArea`**: Event-driven notch/foldable/ultrawide (`maxAspectRatio`) adaptation + shared lightweight `ZMScreenSafeAreaMonitor` (`ZMUITickManager`, 0 Update when idle) for same-size 180° landscape flip detection.
 - **`ZMLoopScrollView`**: Event-driven 0-GC fixed & variable-height (`ItemSizeProvider`) multi-template bucketed (`ItemTemplates` + `ItemTemplateIndexProvider`) virtualized infinite list/grid with zero-flicker `AppendItems`, `RefreshItem`, and `UpdateItemSize`.
-- **`ZMGuideMask`**: Single-pass SDF spotlight cutout with `ICanvasRaycastFilter` hole pass-through.
+- **`ZMGuideMask`**: Single-pass SDF spotlight cutout with `_MaskRect`-aligned local coordinates (0px visual/raycast drift under asymmetric safe areas), `FullBleedToRootCanvas` physical full-screen guard, `TrackTarget` dynamic target following, `BlockInputWhileAnimating` transition input lock, and `ClampRectToSafeArea` bubble anti-clip utility.
 - **`ZMRedDot`**: O(depth) Trie path bubbling (`ZMUIKitServices.RedDots`) with `DotOnly`, 0-GC `Number` (`99+`), and `NewBadge`.
 - **`ZMNavigationGroup`**: Modal gamepad/keyboard focus stack (`PushGroup` / `PopGroup`) with null-focus recovery and scroll follow.
 
@@ -65,14 +65,14 @@
 - **`ZMToggle` & `ZMTabGroup`**: Zero-code dual-state visuals (active/inactive node groups, Graphic color tint, `ZMText` style sync), `CanToggle` & `OnBeforeSwitch(fromIndex, toIndex)` interception hooks, 1.1x press scale, and smooth `ZMUITickManager`-driven sliding indicator bar.
 - **`ZMProgressBar` & Interactive Slider Mode (`ZMSlider`)**: Single-pass SDF rounded progress bar with adaptive low-progress (`1%..5%`) corner-radius anti-deformation protection, 3 buffer modes (`None`, `DamageCatchUp`, `GainPreview`), multi-level `PlayCrossLevel(...)`, optional `InteractableDrag` + `HandleRect` Q-bounce (`1.15x`) + `WholeNumbers` + `MinValue`, and 0-GC `SetCharArray` text formatting.
 - **`ZMDropdown`**: Single-pass SDF rounded dropdown inheriting `Selectable` with isolated Sub-Canvas (`overrideSorting = true`, `sortingOrder = 28500`, `TexCoord1|2|3` enabled), 0-Overdraw `ZMEmptyRaycast` outside-click dismissal, bottom-edge upward auto-flip, internal option-row object pooling, automatic `ScrollRect` overflow scrolling, and smooth `0° <-> 180°` `ZMUITickManager` arrow rotation.
-- **Hierarchy Right-Click One-Click Assemblies (`GameObject -> UI -> ZMUIKit/...`)**: All 22 visual ZMUIKit components ship with ready-to-use hierarchy presets (auto `1920×1080` Canvas + `EventSystem` + `TexCoord1|2|3` + default `TMP_FontAsset` + single-step Undo).
-- **`ZMUI (ZMUIFrameWork)` Binding Helper (`Window -> ZMUIKit -> ZMUI Binding Helper`)**: One-click `[ZM]` prefix standardization (plus Hierarchy right-click `ZMUIKit -> Add [ZM] Bind Prefix`), zero-`transform.Find` `[SerializeField]` strongly-typed C# binder generator, and copyable `ZMUIFrameWork` codegen component mapping dictionary.
+- **Hierarchy Right-Click One-Click Assemblies (`GameObject -> ZMUIKit/...`)**: All 22 visual ZMUIKit components ship with ready-to-use hierarchy presets (auto `1920×1080` Canvas + `EventSystem` + `TexCoord1|2|3` + default `TMP_FontAsset` + single-step Undo).
+- **`ZMUI (ZMUIFrameWork)` Binding Helper (`ZMUIBindHelperWindow`)**: Hierarchy right-click **`GameObject -> ZMUIKit -> Add [ZM] Bind Prefix`** for `[ZM]` prefix standardization, natively embedded in `ZMUI v2.0 Control Center` via `DrawEmbeddedContent()` (no redundant top menu clutter), with zero-`transform.Find` `[SerializeField]` strongly-typed C# binder generator.
 - **`ZMTooltip` & `ZMTooltipTrigger`**: 4-direction auto-flip & screen-edge clamping (`ComputePlacement`) with auto-aligned pointer arrow, zero-Overdraw `ZMEmptyRaycast` outside-click dismissal, and click/long-press/hover trigger component.
 - **`ZMToast`**: One-liner `ZMToast.Show(msg, tone, duration)` with internal `Stack` object pooling, anti-spam deduplicate merge (`×2`, `×3` via 0-GC `SetCharArray` + 1.12x pulse), upward stacking, and 0-CPU idle sleep.
 - **`ZMRichTextLink` & `ZMMarquee`**: Overlay/Camera-aware `<link>` click handler with cooldown & audio SPI; auto-sleeping marquee that unregisters from `ZMUITickManager` when text fits viewport and supports RTL reverse scroll.
 - **`ZMPolygonImage`**: Zero-texture single-DrawCall (`1 VertexHelper` mesh, 0-GC) 3–12 sided attribute radar chart combining concentric spider-web rings, radial axis spokes, radial-gradient fill, vector outline, and animated `SetValues(...)`.
 - **`ZMEmojiButton` & `ZMText` `<zmbtn>` Inline Engine**: Inherits `ZMButton` (1.1x bounce, cooldown, ScrollRect pass-through, native `raycastPadding`) with `Capsule` (5 themes), `EmojiIcon` (auto `-10px` hit padding), and `Reaction` (`👍 12`, 0-GC `+1/-1` toggle) modes. Embed directly in `ZMText` via `<zmbtn id="team:88" emoji="🚀" style="primary">立即加入</zmbtn>` or `<zmbtn id="gift:01" emoji="🎁" mode="icon"/>` with wrapping-safe `<nobr>` anchors and zero-GC pooling.
-- **`ZMUIPrefabLinter`** (integrated in **`Window -> ZMUIKit -> UI Profiler -> 美术规范巡检 & 一键修复`**): Scans scenes and Prefab folders for non-standard `localScale`, non-zero `PosZ`, unbound/default `Arial`/`LiberationSans` fonts, and `Read/Write` or non-Sprite UI textures, with single-click and batch Undo-safe auto-fix.
+- **`ZMUIPrefabLinter`** (integrated in **`ZMUIKit -> UI 性能与规范巡检 (UI Profiler) -> 美术规范巡检 & 一键修复`**): Scans scenes and Prefab folders for non-standard `localScale`, non-zero `PosZ`, unbound/default `Arial`/`LiberationSans` fonts, and `Read/Write` or non-Sprite UI textures, with single-click and batch Undo-safe auto-fix.
 
 ---
 
@@ -91,13 +91,13 @@
     - **Emerald green box + translucent green fill**: Valid interactive hitboxes (plus a crisp **white inner frame** showing original visual bounds whenever `raycastPadding != Vector4.zero`).
     - **Warning red box**: Redundant `raycastTarget == true` graphics with no interactive handler.
 
-### 3.2 `ZMUIProfiler` (`Window -> ZMUIKit -> UI Profiler`)
+### 3.2 `ZMUIProfiler` (`ZMUIKit -> UI 性能与规范巡检 (UI Profiler)`)
 - **Raycast Auditor**: Synchronizes with `ZMUIKitSettings.ShowRaycastHitboxes` + one-click fix all redundant `RaycastTarget`s.
 - **GPU Overdraw Heatmap Preview**: One-click non-destructive preview using `Shaders/Debug/ZMUI_Overdraw.shader` (`Blend One One`) with 3-tier color legend (`1~2` Safe Teal-Green / `3~4` Warning Amber / `5+` Critical Bright Red), automatically restored on close or play-mode transition.
 - **Canvas Batch Break Analyzer**: Lists exact batch breaks (`MaterialMismatch`, `TextureMismatch`, `NonZeroLocalZ`, etc.) and top AABB overlap hotspots with direct Ping navigation.
 
 ### 3.3 Pre-Build Audit & Dynamic TMP Hygiene (`ZMTmpBuildPreprocessor`)
-- Runs automatically on Unity player builds (`IPreprocessBuildWithReport` / `IPostprocessBuildWithReport`) and manually via **`Window -> ZMUIKit -> Run Pre-Build Audit`**:
+- Runs automatically on Unity player builds (`IPreprocessBuildWithReport` / `IPostprocessBuildWithReport`) and manually via the **`运行打包前规范审计 (JSON)`** button inside **`ZMUIKit -> UI 性能与规范巡检 (UI Profiler)`**:
   1. Clears preview glyph caches from Dynamic `TMP_FontAsset` assets before build and restores them afterward;
   2. Scans `ZMText.LocalizationKey` across Prefabs and loaded scenes;
   3. Verifies Emoji region-flag compliance on both `ZMEmoji_Lite` and scene/prefab `ZMText` nodes;

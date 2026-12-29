@@ -86,7 +86,7 @@ namespace ZM.UIKit.Editor
                 {
                     EditorGUILayout.PropertyField(
                         m_AvoidanceTarget,
-                        new GUIContent("避让上推容器", "软键盘弹出时需要整体向上平移的面板 RectTransform"));
+                        new GUIContent("避让上推容器", "软键盘弹出时需要整体向上平移的面板 RectTransform（留空时自动向上查找脱离 LayoutGroup/Mask 的安全父容器）"));
                     EditorGUILayout.PropertyField(
                         m_KeyboardExtraPadding,
                         new GUIContent("软键盘额外间距 (px)", "输入框底部与软键盘顶部之间保留的额外安全留白"));
