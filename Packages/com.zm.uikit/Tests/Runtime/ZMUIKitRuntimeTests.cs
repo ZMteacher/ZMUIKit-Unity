@@ -941,6 +941,123 @@ namespace ZM.UIKit.Tests
         }
 
         [UnityTest]
+        public IEnumerator ZMGuideMask_PlayMode_FirstFocusInPlaceZoom2_2x_BlocksInputWhileAnimating_AndFullBleedsNotch()
+        {
+            bool prevIgnoreLogs = LogAssert.ignoreFailingMessages;
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            {
+                LogAssert.ignoreFailingMessages = true;
+            }
+
+            ZMUITickManager.ResetStatics();
+            ZMScreenSafeAreaMonitor.ResetStatics();
+
+            var canvasGo = new GameObject("GuideAnimNotchCanvas", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
+            var esGo = new GameObject("GuideAnimES", typeof(EventSystem), typeof(StandaloneInputModule));
+            try
+            {
+                Canvas canvas = canvasGo.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                EventSystem es = esGo.GetComponent<EventSystem>();
+
+                // Simulate asymmetric left notch (120px) on current screen size
+                int sw = Mathf.Max(800, Screen.width);
+                int sh = Mathf.Max(600, Screen.height);
+                ZMScreenSafeAreaMonitor.SetTestScreenMetrics(
+                    new Rect(120f, 0f, sw - 120f, sh),
+                    sw,
+                    sh,
+                    ScreenOrientation.LandscapeLeft);
+
+                var safeGo = new GameObject("AsymSafeRoot", typeof(RectTransform), typeof(ZMSafeArea));
+                safeGo.transform.SetParent(canvasGo.transform, false);
+                ZMSafeArea safeArea = safeGo.GetComponent<ZMSafeArea>();
+                safeArea.ApplySafeArea(force: true);
+
+                // Off-center target button inside SafeAreaRoot
+                var targetGo = new GameObject("OffCenterTargetBtn", typeof(RectTransform));
+                targetGo.transform.SetParent(safeGo.transform, false);
+                RectTransform targetRt = targetGo.GetComponent<RectTransform>();
+                targetRt.anchorMin = new Vector2(0.5f, 0.5f);
+                targetRt.anchorMax = new Vector2(0.5f, 0.5f);
+                targetRt.anchoredPosition = new Vector2(160f, 90f);
+                targetRt.sizeDelta = new Vector2(120f, 60f);
+                Image targetImg = targetGo.AddComponent<Image>();
+                targetImg.raycastTarget = true;
+
+                // Nest ZMGuideMask inside SafeAreaRoot (initially inactive) to verify FullBleed + first-focus 2.2x zoom-in
+                var maskGo = new GameObject("NestedAnimGuideMask", typeof(RectTransform));
+                maskGo.transform.SetParent(safeGo.transform, false);
+                maskGo.SetActive(false);
+                ZMGuideMask mask = maskGo.AddComponent<ZMGuideMask>();
+
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+
+                Vector2 padding = new Vector2(10f, 10f);
+                mask.FocusOn(targetRt, padding, cornerRadius: 12f, transitionDuration: 0.5f, shape: ZMGuideShape.RoundedRect);
+                Canvas.ForceUpdateCanvases();
+
+                // 1. First FocusOn must start IN-PLACE centered on target at 2.2x size (NOT flying from (0,0)!)
+                Assert.IsTrue(mask.IsAnimating, "FocusOn with duration > 0 in PlayMode must start animating.");
+                Assert.AreEqual(140f * 2.2f, mask.HoleSize.x, 1.5f, "First FocusOn must start zoomed 2.2x in width.");
+                Assert.AreEqual(80f * 2.2f, mask.HoleSize.y, 1.5f, "First FocusOn must start zoomed 2.2x in height.");
+
+                Vector2 targetScreenCenter = RectTransformUtility.WorldToScreenPoint(null, targetRt.position);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(mask.rectTransform, targetScreenCenter, null, out Vector2 expectedLocalCenter);
+                Assert.AreEqual(expectedLocalCenter.x, mask.HoleCenter.x, 1.5f, "First FocusOn must start centered at target X, not (0,0).");
+                Assert.AreEqual(expectedLocalCenter.y, mask.HoleCenter.y, 1.5f, "First FocusOn must start centered at target Y, not (0,0).");
+                Assert.IsTrue(mask.IsRaycastLocationValid(targetScreenCenter, null),
+                    "IsRaycastLocationValid must immediately block target center while animating on frame 0.");
+
+                // Wait one frame so Unity's native Canvas assigns render depth to the newly-activated ZMGuideMask
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+                Assert.IsTrue(mask.IsAnimating, "0.5s transition should still be animating after 1 frame.");
+
+                // 2. While animating, BlockInputWhileAnimating must block real GraphicRaycaster clicks even at target center
+                var results = new List<RaycastResult>(8);
+                es.RaycastAll(new PointerEventData(es) { position = targetScreenCenter }, results);
+                Assert.Greater(results.Count, 0);
+                Assert.AreEqual(maskGo, results[0].gameObject,
+                    "Clicks at target center must be blocked while transition animation is running.");
+
+                // 3. Advance animation to completion -> cutout settles and target center clicks pass through
+                ZMUITickManager.TickManual(0.60f, 0.60f);
+                Assert.IsFalse(mask.IsAnimating, "Animation must settle after elapsed >= duration.");
+                Assert.AreEqual(140f, mask.HoleSize.x, 1.5f);
+                Assert.AreEqual(80f, mask.HoleSize.y, 1.5f);
+
+                results.Clear();
+                es.RaycastAll(new PointerEventData(es) { position = targetScreenCenter }, results);
+                Assert.Greater(results.Count, 0);
+                Assert.AreEqual(targetGo, results[0].gameObject,
+                    "Once animation finishes, click at target center must pass cleanly through cutout.");
+
+                // 4. Full-bleed check: click inside the left-notch region (x=30px, outside SafeAreaRoot!) must still hit ZMGuideMask
+                results.Clear();
+                es.RaycastAll(new PointerEventData(es) { position = new Vector2(30f, sh * 0.5f) }, results);
+                Assert.Greater(results.Count, 0);
+                Assert.AreEqual(maskGo, results[0].gameObject,
+                    "FullBleedToRootCanvas must cover and block clicks inside the left-notch margin.");
+
+                // 5. HideMask resets first-focus state so reopening performs in-place 2.2x zoom-in again
+                mask.HideMask();
+                Assert.IsNull(mask.FocusedTarget);
+                mask.FocusOn(targetRt, padding, cornerRadius: 12f, transitionDuration: 0.25f, shape: ZMGuideShape.RoundedRect);
+                Assert.AreEqual(140f * 2.2f, mask.HoleSize.x, 1.5f, "Re-opening after HideMask must reset to 2.2x zoom-in.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvasGo);
+                Object.DestroyImmediate(esGo);
+                ZMScreenSafeAreaMonitor.ResetStatics();
+                ZMUITickManager.ResetStatics();
+                LogAssert.ignoreFailingMessages = prevIgnoreLogs;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ZMNavigationGroup_ModalStackAndFocusRecovery_RestoresPreviousLayerFocus()
         {
             ZMNavigationGroup.ResetStatics();
@@ -1215,6 +1332,324 @@ namespace ZM.UIKit.Tests
                 Object.DestroyImmediate(esGo);
                 ZMUITickManager.ResetStatics();
             }
+        }
+
+        [UnityTest]
+        public IEnumerator ZMInput_KeyboardAvoidance_ZeroOscillation_MultiInputZeroDrift_AndExactRestore()
+        {
+            ZMUITickManager.ResetStatics();
+            ZMInput.CustomKeyboardHeightProvider = null;
+
+            var canvasGo = new GameObject("ZMInputAvoidCanvas", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
+            var esGo = new GameObject("ZMInputAvoidES", typeof(EventSystem), typeof(StandaloneInputModule));
+            try
+            {
+                Canvas canvas = canvasGo.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                EventSystem es = esGo.GetComponent<EventSystem>();
+
+                var panelGo = new GameObject("ChatPanel", typeof(RectTransform));
+                panelGo.transform.SetParent(canvasGo.transform, false);
+                RectTransform panelRt = panelGo.GetComponent<RectTransform>();
+                panelRt.anchorMin = new Vector2(0f, 0f);
+                panelRt.anchorMax = new Vector2(0f, 0f);
+                panelRt.pivot = new Vector2(0f, 0f);
+                panelRt.sizeDelta = new Vector2(600f, 400f);
+                panelRt.anchoredPosition = new Vector2(50f, 20f);
+                Vector2 originalPanelPos = panelRt.anchoredPosition;
+
+                ZMInput inputA = CreateTestableZMInput("InputBottom", panelRt, new Vector2(20f, 20f), new Vector2(400f, 50f), panelRt);
+                ZMInput inputB = CreateTestableZMInput("InputHigher", panelRt, new Vector2(20f, 160f), new Vector2(400f, 50f), panelRt);
+                inputA.AvoidanceTweenDuration = 0.12f;
+                inputB.AvoidanceTweenDuration = 0.12f;
+                inputA.KeyboardExtraPadding = 16f;
+                inputB.KeyboardExtraPadding = 16f;
+
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+
+                float simulatedKeyboardPx = 300f;
+                ZMInput.CustomKeyboardHeightProvider = _ => simulatedKeyboardPx;
+
+                // Focus InputA -> triggers smooth push-up (including same-frame tick before LateUpdate activates isFocused)
+                es.SetSelectedGameObject(inputA.gameObject);
+                inputA.ActivateInputField();
+                inputA.OnSelect(new BaseEventData(es));
+                ZMUITickManager.TickManual(0.016f, 0.016f); // Must survive pre-LateUpdate frame grace!
+                yield return null;
+                Assert.IsTrue(inputA.isFocused, "InputA must be focused after LateUpdate.");
+
+                // Tick through tween and well past completion: verify monotonic push-up and ZERO oscillation
+                for (int step = 0; step < 25; step++)
+                {
+                    ZMUITickManager.TickManual(0.02f, 0.02f);
+                }
+
+                float shiftedY1 = panelRt.anchoredPosition.y;
+                Assert.Greater(shiftedY1, originalPanelPos.y + 100f, "Panel must push upward when keyboard covers InputA.");
+
+                // Verify rock-solid stability over 15 additional ticks (no feedback-loop bounce!)
+                for (int step = 0; step < 15; step++)
+                {
+                    ZMUITickManager.TickManual(0.02f, 0.02f);
+                    Assert.AreEqual(shiftedY1, panelRt.anchoredPosition.y, 0.5f,
+                        "Panel Y must remain rock-solid without feedback oscillation while keyboard stays open.");
+                }
+
+                // Switch focus directly from InputA to InputB sharing the SAME panel (mid-shift handoff)
+                inputA.OnDeselect(new BaseEventData(es));
+                es.SetSelectedGameObject(inputB.gameObject);
+                inputB.ActivateInputField();
+                inputB.OnSelect(new BaseEventData(es));
+                yield return null;
+                Assert.IsTrue(inputB.isFocused, "InputB must be focused after LateUpdate.");
+
+                for (int step = 0; step < 20; step++)
+                {
+                    ZMUITickManager.TickManual(0.02f, 0.02f);
+                }
+
+                float shiftedY2 = panelRt.anchoredPosition.y;
+                Assert.Less(shiftedY2, shiftedY1 - 50f,
+                    "InputB sits higher than InputA so shared panel must settle to a smaller upward shift (no cumulative drift).");
+                Assert.Greater(shiftedY2, originalPanelPos.y + 20f,
+                    "InputB is still partially occluded by 300px keyboard so panel must remain shifted above original.");
+
+                // Close keyboard -> must smoothly restore to exact originalPanelPos with zero drift
+                simulatedKeyboardPx = 0f;
+                for (int step = 0; step < 20; step++)
+                {
+                    ZMUITickManager.TickManual(0.02f, 0.02f);
+                }
+                Assert.AreEqual(originalPanelPos.x, panelRt.anchoredPosition.x, 0.05f);
+                Assert.AreEqual(originalPanelPos.y, panelRt.anchoredPosition.y, 0.05f,
+                    "Panel must restore to exact original anchoredPosition when keyboard closes.");
+
+                // Push up again and verify OnDisable snaps back immediately with zero drift
+                simulatedKeyboardPx = 300f;
+                for (int step = 0; step < 15; step++)
+                {
+                    ZMUITickManager.TickManual(0.02f, 0.02f);
+                }
+                Assert.Greater(panelRt.anchoredPosition.y, originalPanelPos.y + 20f);
+
+                inputB.gameObject.SetActive(false);
+                Assert.AreEqual(originalPanelPos.x, panelRt.anchoredPosition.x, 0.01f);
+                Assert.AreEqual(originalPanelPos.y, panelRt.anchoredPosition.y, 0.01f,
+                    "OnDisable must immediately restore exact original anchoredPosition with zero drift.");
+            }
+            finally
+            {
+                ZMInput.CustomKeyboardHeightProvider = null;
+                ZMInput.CustomKeyboardRectProvider = null;
+                Object.DestroyImmediate(canvasGo);
+                Object.DestroyImmediate(esGo);
+                ZMUITickManager.ResetStatics();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ZMInput_KeyboardAvoidance_ArrowDismiss_SmoothDeselect_ColdStartDelay_Reclick_AndIpadFloat()
+        {
+            ZMUITickManager.ResetStatics();
+            ZMInput.CustomKeyboardHeightProvider = null;
+            ZMInput.CustomKeyboardRectProvider = null;
+
+            var canvasGo = new GameObject("ZMInputRegressionCanvas", typeof(RectTransform), typeof(Canvas), typeof(GraphicRaycaster));
+            var esGo = new GameObject("ZMInputRegressionES", typeof(EventSystem), typeof(StandaloneInputModule));
+            try
+            {
+                Canvas canvas = canvasGo.GetComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                EventSystem es = esGo.GetComponent<EventSystem>();
+
+                var panelGo = new GameObject("RegressionPanel", typeof(RectTransform));
+                panelGo.transform.SetParent(canvasGo.transform, false);
+                RectTransform panelRt = panelGo.GetComponent<RectTransform>();
+                panelRt.anchorMin = Vector2.zero;
+                panelRt.anchorMax = Vector2.zero;
+                panelRt.pivot = Vector2.zero;
+                panelRt.sizeDelta = new Vector2(600f, 400f);
+                panelRt.anchoredPosition = new Vector2(40f, 20f);
+                Vector2 originalPanelPos = panelRt.anchoredPosition;
+
+                ZMInput input = CreateTestableZMInput("ChatInput", panelRt, new Vector2(20f, 20f), new Vector2(400f, 50f), panelRt);
+                input.AvoidanceTweenDuration = 0.18f;
+                input.KeyboardExtraPadding = 16f;
+
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+
+                // -----------------------------------------------------------------
+                // 1. Cold-start slow keyboard popup: 0.5s+ (35 frames) at 0px, then 500px
+                // -----------------------------------------------------------------
+                float simulatedKeyboardPx = 0f;
+                ZMInput.CustomKeyboardHeightProvider = _ => simulatedKeyboardPx;
+
+                es.SetSelectedGameObject(input.gameObject);
+                input.ActivateInputField();
+                input.OnSelect(new BaseEventData(es));
+                yield return null;
+                Assert.IsTrue(input.isFocused, "Input must be focused after LateUpdate.");
+
+                for (int frame = 0; frame < 35; frame++)
+                {
+                    ZMUITickManager.TickManual(0.0167f, 0.0167f);
+                }
+                Assert.AreEqual(originalPanelPos.y, panelRt.anchoredPosition.y, 0.5f,
+                    "Panel must stay at rest during cold-start wait before keyboard actually appears.");
+                Assert.GreaterOrEqual(ZMUITickManager.ActiveCount, 1,
+                    "Input must remain registered in ZMUITickManager across 0.5s+ cold-start keyboard delay.");
+
+                simulatedKeyboardPx = 500f;
+                for (int frame = 0; frame < 30; frame++)
+                {
+                    ZMUITickManager.TickManual(0.0167f, 0.0167f);
+                }
+                float maxShiftY = panelRt.anchoredPosition.y - originalPanelPos.y;
+                Assert.Greater(maxShiftY, 200f,
+                    "Delayed cold-start keyboard appearance must immediately trigger smooth panel push-up.");
+
+                // -----------------------------------------------------------------
+                // 2. IME down-arrow dismiss while isFocused remains true:
+                //    must glide smoothly through intermediate positions (no 1-frame snap, no 48% hang)
+                // -----------------------------------------------------------------
+                simulatedKeyboardPx = 0f;
+                int arrowIntermediateFrames = 0;
+                for (int frame = 0; frame < 35; frame++)
+                {
+                    ZMUITickManager.TickManual(0.0167f, 0.0167f);
+                    float curShift = panelRt.anchoredPosition.y - originalPanelPos.y;
+                    if (curShift > 5f && curShift < maxShiftY - 5f)
+                    {
+                        arrowIntermediateFrames++;
+                    }
+                }
+                Assert.GreaterOrEqual(arrowIntermediateFrames, 3,
+                    "Arrow dismiss must smoothly interpolate across multiple intermediate frames (not 1-frame snap).");
+                Assert.AreEqual(originalPanelPos.y, panelRt.anchoredPosition.y, 0.05f,
+                    "Arrow dismiss must settle to exact original anchoredPosition (never locked at 48% fallback).");
+                Assert.IsTrue(input.isFocused, "Focus remained true during simulated arrow dismiss.");
+
+                // -----------------------------------------------------------------
+                // 3. Second click on the SAME input after arrow dismiss:
+                //    must cleanly re-activate and push up smoothly again
+                // -----------------------------------------------------------------
+                var clickData = new PointerEventData(es) { button = PointerEventData.InputButton.Left };
+                input.OnPointerClick(clickData);
+                yield return null; // LateUpdate completes re-activation
+                Assert.IsTrue(input.isFocused, "Re-clicking same input after arrow dismiss must restore focus cleanly.");
+
+                simulatedKeyboardPx = 420f;
+                for (int frame = 0; frame < 30; frame++)
+                {
+                    ZMUITickManager.TickManual(0.0167f, 0.0167f);
+                }
+                float secondPushShiftY = panelRt.anchoredPosition.y - originalPanelPos.y;
+                Assert.Greater(secondPushShiftY, 150f,
+                    "Second click after arrow dismiss must smoothly push panel upward again.");
+
+                // -----------------------------------------------------------------
+                // 4. OnDeselect smooth return-to-rest + auto unregister from ZMUITickManager
+                // -----------------------------------------------------------------
+                input.OnDeselect(new BaseEventData(es));
+                int deselectIntermediateFrames = 0;
+                for (int frame = 0; frame < 35; frame++)
+                {
+                    ZMUITickManager.TickManual(0.0167f, 0.0167f);
+                    float curShift = panelRt.anchoredPosition.y - originalPanelPos.y;
+                    if (curShift > 5f && curShift < secondPushShiftY - 5f)
+                    {
+                        deselectIntermediateFrames++;
+                    }
+                }
+                Assert.GreaterOrEqual(deselectIntermediateFrames, 3,
+                    "OnDeselect must glide smoothly across intermediate frames rather than snapping in 1 frame.");
+                Assert.AreEqual(originalPanelPos.y, panelRt.anchoredPosition.y, 0.05f,
+                    "OnDeselect must settle to exact original anchoredPosition.");
+                Assert.AreEqual(0, ZMUITickManager.ActiveCount,
+                    "ZMUITickManager must automatically reach ActiveCount == 0 once smooth return finishes.");
+
+                // -----------------------------------------------------------------
+                // 5. iPad floating keyboard 2D rect occlusion (off-side vs overlapping)
+                // -----------------------------------------------------------------
+                ZMInput.CustomKeyboardHeightProvider = null;
+                Rect simulatedKeyboardRect = new Rect(1200f, 50f, 400f, 350f); // far to the right, no X overlap
+                ZMInput.CustomKeyboardRectProvider = _ => simulatedKeyboardRect;
+
+                es.SetSelectedGameObject(input.gameObject);
+                input.ActivateInputField();
+                input.OnSelect(new BaseEventData(es));
+                yield return null;
+
+                for (int frame = 0; frame < 20; frame++)
+                {
+                    ZMUITickManager.TickManual(0.0167f, 0.0167f);
+                }
+                Assert.AreEqual(originalPanelPos.y, panelRt.anchoredPosition.y, 0.5f,
+                    "Non-overlapping iPad floating keyboard must leave panel unshifted.");
+
+                // Drag floating keyboard directly over input (x=[40..440], y=[0..320])
+                simulatedKeyboardRect = new Rect(40f, 0f, 400f, 320f);
+                for (int frame = 0; frame < 30; frame++)
+                {
+                    ZMUITickManager.TickManual(0.0167f, 0.0167f);
+                }
+                Assert.Greater(panelRt.anchoredPosition.y - originalPanelPos.y, 120f,
+                    "Overlapping iPad floating keyboard must smoothly push panel upward.");
+
+                // Dismiss floating keyboard -> smooth glide back to rest
+                simulatedKeyboardRect = Rect.zero;
+                for (int frame = 0; frame < 35; frame++)
+                {
+                    ZMUITickManager.TickManual(0.0167f, 0.0167f);
+                }
+                Assert.AreEqual(originalPanelPos.y, panelRt.anchoredPosition.y, 0.05f);
+            }
+            finally
+            {
+                ZMInput.CustomKeyboardHeightProvider = null;
+                ZMInput.CustomKeyboardRectProvider = null;
+                Object.DestroyImmediate(canvasGo);
+                Object.DestroyImmediate(esGo);
+                ZMUITickManager.ResetStatics();
+            }
+        }
+
+        private static ZMInput CreateTestableZMInput(
+            string name,
+            RectTransform parent,
+            Vector2 anchoredPos,
+            Vector2 size,
+            RectTransform avoidanceTarget)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(ZMInput));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.zero;
+            rt.pivot = Vector2.zero;
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = size;
+
+            var vpGo = new GameObject("Text Area", typeof(RectTransform), typeof(RectMask2D));
+            vpGo.transform.SetParent(go.transform, false);
+            RectTransform vpRt = vpGo.GetComponent<RectTransform>();
+            vpRt.anchorMin = Vector2.zero;
+            vpRt.anchorMax = Vector2.one;
+            vpRt.offsetMin = Vector2.zero;
+            vpRt.offsetMax = Vector2.zero;
+
+            var txtGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+            txtGo.transform.SetParent(vpGo.transform, false);
+            TextMeshProUGUI txt = txtGo.GetComponent<TextMeshProUGUI>();
+
+            ZMInput inp = go.GetComponent<ZMInput>();
+            inp.targetGraphic = go.GetComponent<Image>();
+            inp.textViewport = vpRt;
+            inp.textComponent = txt;
+            inp.AvoidanceTarget = avoidanceTarget;
+            return inp;
         }
 
         private static Vector3 GetWorldVisualCenter(RectTransform rt)

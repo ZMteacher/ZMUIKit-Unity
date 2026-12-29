@@ -124,7 +124,11 @@ namespace ZM.UIKit.Editor
         private Vector2 m_CodeScrollPos;
         private Vector2 m_DictScrollPos;
 
-        [MenuItem("ZMUIKit/ZMUI 绑定联动助手 (Binding Helper)", false, 43)]
+        /// <summary>
+        /// Opens the ZMUI binding helper window programmatically.
+        /// In ZMUI v2.0 projects, UIKit mappings are natively built into ZMUI Control Center (embedding <see cref="DrawEmbeddedContent"/>),
+        /// while standalone prefixing remains available via Hierarchy right-click <c>GameObject/ZMUIKit/Add [ZM] Bind Prefix</c>.
+        /// </summary>
         public static void OpenWindow()
         {
             var win = GetWindow<ZMUIBindHelperWindow>("ZMUI 绑定联动助手");
@@ -136,7 +140,7 @@ namespace ZM.UIKit.Editor
             win.Show();
         }
 
-        [MenuItem("GameObject/ZMUIKit/Add [ZM] Bind Prefix", false, 0)]
+        [MenuItem("GameObject/ZMUIKit/Add [ZM] Bind Prefix", false, 45)]
         public static void AddBindPrefixMenu(MenuCommand command)
         {
             GameObject[] targets = Selection.gameObjects;

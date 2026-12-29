@@ -26,6 +26,9 @@ namespace ZM.UIKit.Editor
         private SerializedProperty m_HoleSize;
         private SerializedProperty m_CornerRadius;
         private SerializedProperty m_Feather;
+        private SerializedProperty m_FullBleedToRootCanvas;
+        private SerializedProperty m_TrackTarget;
+        private SerializedProperty m_BlockInputWhileAnimating;
 
         private void OnEnable()
         {
@@ -37,6 +40,9 @@ namespace ZM.UIKit.Editor
             m_HoleSize = serializedObject.FindProperty("m_HoleSize");
             m_CornerRadius = serializedObject.FindProperty("m_CornerRadius");
             m_Feather = serializedObject.FindProperty("m_Feather");
+            m_FullBleedToRootCanvas = serializedObject.FindProperty("m_FullBleedToRootCanvas");
+            m_TrackTarget = serializedObject.FindProperty("m_TrackTarget");
+            m_BlockInputWhileAnimating = serializedObject.FindProperty("m_BlockInputWhileAnimating");
         }
 
         public override void OnInspectorGUI()
@@ -88,14 +94,14 @@ namespace ZM.UIKit.Editor
             }
             ZMEditorGUI.EndFeatureCard();
 
-            // Card 2: Raycast Filtering & Masking
+            // Card 2: Raycast Filtering, Safe Area Full-Bleed & Target Tracking
             bool raycastOn = m_RaycastTarget.boolValue;
             string rcPill = m_RaycastTarget.hasMultipleDifferentValues
                 ? "多选混合"
                 : (raycastOn ? "仅挖洞放行" : "未拦截点击");
             if (ZMEditorGUI.BeginFeatureCard(
                 ZMEditorGUI.MakeCardKey(CardIds[1], target),
-                "射线穿透与父级裁切",
+                "射线穿透与异形屏适配",
                 rcPill,
                 raycastOn ? ZMEditorGUI.PillTone.Blue : ZMEditorGUI.PillTone.Muted,
                 raycastOn ? ZMEditorGUI.AccentTone.Blue : ZMEditorGUI.AccentTone.Muted,
@@ -105,11 +111,20 @@ namespace ZM.UIKit.Editor
                     m_RaycastTarget,
                     new GUIContent("仅挖洞区放行点击", "开启射线拦截后，挖洞内部精准放行点击到底层按钮，遮罩外部点击全部拦截"));
                 EditorGUILayout.PropertyField(
+                    m_BlockInputWhileAnimating,
+                    new GUIContent("动画过渡期全屏锁输入", "开启后，聚光灯缩圈或飞移过渡期间拦截全屏点击，防止误触底层按钮"));
+                EditorGUILayout.PropertyField(
+                    m_FullBleedToRootCanvas,
+                    new GUIContent("全屏防漏边 (铺满根 Canvas)", "开启后即使误放在 ZMSafeArea 子容器内，也会自动反向撑满物理全屏，杜绝刘海与超宽屏漏边"));
+                EditorGUILayout.PropertyField(
+                    m_TrackTarget,
+                    new GUIContent("动态跟随目标位置", "开启后在 180° 横屏翻转、安全区变更或布局重排时自动跟随聚焦目标更新挖洞"));
+                EditorGUILayout.PropertyField(
                     m_Maskable,
                     new GUIContent("允许受父级遮罩裁切", "是否响应父级 Mask / RectMask2D 的区域裁切"));
 
                 ZMEditorGUI.DrawCardTip(
-                    "4 顶点单 Pass SDF 聚光灯挖洞：挖洞内点击精准穿透至目标按钮，外部自动拦截；运行时调用 FocusOn(target, padding) 平滑聚焦。");
+                    "4 顶点单 Pass SDF 聚光灯挖洞：基于 _MaskRect 局部坐标与射线 100% 同源对齐；运行时调用 FocusOn(target, padding) 平滑聚焦，气泡可用 ZMGuideMask.ClampRectToSafeArea 防裁切。");
             }
             ZMEditorGUI.EndFeatureCard();
 
@@ -122,6 +137,7 @@ namespace ZM.UIKit.Editor
                 {
                     if (targets[i] is ZMGuideMask mask)
                     {
+                        mask.ApplyFullBleedIfNeeded();
                         mask.SetHoleImmediate(mask.HoleCenter, mask.HoleSize, mask.CornerRadius, mask.Shape);
                         mask.SetAllDirty();
                         EditorUtility.SetDirty(mask);

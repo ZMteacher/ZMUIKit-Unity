@@ -18,7 +18,7 @@ namespace ZM.UIKit.Editor
         private Vector2 m_ScrollPos;
         private string m_StatusMessage;
 
-        [MenuItem("ZMUIKit/无损迁移向导 (Migration Wizard)", false, 42)]
+        [MenuItem("ZMUIKit/无损迁移向导 (Migration Wizard)", false, 41)]
         public static void OpenWindow()
         {
             ZMUIKitMigrationWindow win = GetWindow<ZMUIKitMigrationWindow>("ZMUIKit Migration Wizard");

@@ -5366,7 +5366,7 @@ MonoBehaviour:
   m_AsteriskChar: 42
   m_KeyboardType: 0
   m_LineType: 0
-  m_HideMobileInput: 0
+  m_HideMobileInput: 1
   m_HideSoftKeyboard: 0
   m_CharacterValidation: 0
   m_RegexValue: 
@@ -6528,7 +6528,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 912218888}
+  m_Father: {fileID: 1797107681}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
@@ -6560,6 +6560,9 @@ MonoBehaviour:
   m_HoleSize: {x: 200, y: 80}
   m_CornerRadius: 12
   m_Feather: 8
+  m_FullBleedToRootCanvas: 1
+  m_TrackTarget: 1
+  m_BlockInputWhileAnimating: 1
 --- !u!222 &392591804
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -15069,7 +15072,6 @@ RectTransform:
   - {fileID: 1079815199}
   - {fileID: 824273288}
   - {fileID: 1393080460}
-  - {fileID: 392591802}
   - {fileID: 1243320656}
   - {fileID: 23491282}
   m_Father: {fileID: 1797107681}
@@ -27792,6 +27794,7 @@ RectTransform:
   m_Children:
   - {fileID: 214243481}
   - {fileID: 912218888}
+  - {fileID: 392591802}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}

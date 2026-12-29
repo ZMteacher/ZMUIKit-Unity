@@ -57,17 +57,17 @@
 ### 4. Editor Workflow, 9 R&D/Performance Tools & `ZMUI v2.0` Synergy
 
 - **Scheme A Chinese Modular Card Inspectors**: `ZMEditorGUI` (native top + collapsible cards below, live summary pills, `2×2` corner matrix) + **25 custom 64×64 component icons**.
-- **`GameObject -> UI -> ZMUIKit`** (**22 one-click ready-to-use creation menus**, disabling `raycastTarget` on non-interactive nodes by default).
+- **`GameObject -> ZMUIKit`** (**22 one-click ready-to-use creation menus**, disabling `raycastTarget` on non-interactive nodes by default).
 - **Global 1-DrawCall Raycast Hitbox Visualizer**: `ZMUIKit -> 全局显示实时点击热区` / `Project Settings -> ZMUIKit` / runtime `ZMUIKitSettings.ShowRaycastHitboxes = true`.
-- **`Window -> ZMUIKit -> UI Profiler`** & **`Run Pre-Build Audit`**: GPU Overdraw heatmap, UGUI depth-simulated batch-break analyzer, Raycast audit, `ZMUIPrefabLinter` one-click art-guideline check & batch fix, and `Logs/ZMUIKit-BuildAudit.json` pre-build audit.
-- **Asset & Migration Tools**: `Window -> ZMUIKit -> Font Asset Baker` (4 commercial presets + batch font replacer), `Emoji Atlas Builder` (SFNT `COLRv1/OT-SVG` guard + flag compliance filter), `Text Gradient LUT Baker` (`1×32` LUT), and `Migration Wizard` (in-place lossless YAML `m_Script` GUID upgrade preserving all references & `onClick`).
-- **`Window -> ZMUIKit -> ZMUI Binding Helper` & `ZMUI v2.0` Synergy**: `GameObject -> ZMUIKit -> Add [ZM] Bind Prefix`, optional `ZM.UI.UIKit` bridge, one-click `ZMUI Control Center` mapping injection, `Shift+G` partial-class event codegen, and `Canvas.enabled = false` auto-sleep.
+- **`ZMUIKit -> UI 性能与规范巡检 (UI Profiler)`**: GPU Overdraw heatmap, UGUI depth-simulated batch-break analyzer, Raycast audit, `ZMUIPrefabLinter` one-click art-guideline check & batch fix, and integrated `Logs/ZMUIKit-BuildAudit.json` pre-build audit button (also auto-runs on player builds).
+- **Asset & Migration Tools**: `ZMUIKit -> 字体资产烘焙 (Font Asset Baker)` (4 commercial presets + batch font replacer), `表情图集构建器 (Emoji Atlas Builder)` (SFNT `COLRv1/OT-SVG` guard + flag compliance filter), `文字渐变 LUT 烘焙 (Text Gradient LUT Baker)` (`1×32` LUT), and `无损迁移向导 (Migration Wizard)` (in-place lossless YAML `m_Script` GUID upgrade preserving all references & `onClick`).
+- **`ZMUI v2.0` Synergy**: `GameObject -> ZMUIKit -> Add [ZM] Bind Prefix`, optional `ZM.UI.UIKit` bridge, one-click `ZMUI Control Center` mapping injection (embedding `ZMUIBindHelperWindow`), `Shift+G` partial-class event codegen, and `Canvas.enabled = false` auto-sleep.
 
 ### 5. AI-Native Toolchain & Cross-Platform Agent Skill
 
 - **Deterministic C# Factory (`ZMUIFactory`)**: 22 zero-reflection one-line factory methods + `EnsureCanvas`, powering both Editor menus and AI code generation.
 - **Headless Agent CLI (`ZM.UIKit.Editor.AI.ZMUIKitAgentCLI`)**: Batchmode `CompileBlueprint` (JSON Blueprint -> `.prefab`), `AuditAsset` (`ZMUIPrefabLinter` + `ZMCanvasBatchAnalyzer` + redundant raycast & SDF channel audit JSON), and `RenderPreview` (offscreen GPU RenderTexture PNG for multimodal visual QA).
-- **One-Click Skill Installer**: Menu **`Window -> ZMUIKit -> Install AI Skill to Project (安装 AI 技能包)`** deploys `Skills~/zmuikit/` directly into `.agents/skills/zmuikit/` and `.claude/skills/zmuikit/`.
+- **One-Click Skill Installer**: Menu **`ZMUIKit -> 安装 AI 技能包 (Install AI Skill)`** deploys `Skills~/zmuikit/` directly into `.agents/skills/zmuikit/` and `.claude/skills/zmuikit/`.
 
 ---
 

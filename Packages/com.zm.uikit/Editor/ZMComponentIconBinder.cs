@@ -39,7 +39,6 @@ namespace ZM.UIKit.Editor
             ("Packages/com.zm.uikit/Runtime/Components/ZMDropdown.cs", "Packages/com.zm.uikit/Editor/Icons/ZMDropdown.png")
         };
 
-        [MenuItem("ZMUIKit/重新绑定组件图标 (Rebind Component Icons)", false, 80)]
         public static void BindAllIcons()
         {
             int boundCount = 0;

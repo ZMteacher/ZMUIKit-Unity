@@ -36,7 +36,7 @@ namespace ZM.UIKit.Demo.Editor
             }
         }
 
-        [MenuItem("ZMUIKit/Open Interactive Demo Scene (打开交互示例场景)", false, 200)]
+        [MenuItem("ZMUIKit/Demo 开发工具/打开交互示例场景", false, 200)]
         public static void OpenDemoSceneMenu()
         {
             if (!File.Exists(Path.GetFullPath(ZMUIKitDemoSceneBuilder.DemoScenePath)))
@@ -50,9 +50,18 @@ namespace ZM.UIKit.Demo.Editor
             }
         }
 
-        [MenuItem("ZMUIKit/Rebuild Interactive Demo Scene (重建示例场景)", false, 201)]
+        [MenuItem("ZMUIKit/Demo 开发工具/重建示例场景", false, 201)]
         public static void RebuildDemoSceneMenu()
         {
+            if (!Application.isBatchMode && !EditorUtility.DisplayDialog(
+                "确认重建 ZMUIKit Demo 场景",
+                "该操作会重新生成并覆盖 Assets/ZMUIKitDemo/ZMUIKitDemo.unity。\n是否继续？",
+                "确认重建",
+                "取消"))
+            {
+                return;
+            }
+
             if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             {
                 ZMUIKitDemoSceneBuilder.BuildInteractiveDemoScene();

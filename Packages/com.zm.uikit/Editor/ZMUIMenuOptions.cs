@@ -10,14 +10,15 @@ using ZM.UIKit.Core;
 namespace ZM.UIKit.Editor
 {
     /// <summary>
-    /// Full-suite Hierarchy right-click creation menus (<c>GameObject/UI/ZMUIKit/...</c>) covering
+    /// Full-suite Hierarchy right-click creation menus (<c>GameObject/ZMUIKit/...</c>) covering
     /// all 22 visual ZMUIKit controls by delegating directly to <see cref="ZMUIFactory"/> so Editor
     /// menus, runtime C# assembly, and AI Blueprint compilation share a single source of truth.
+    /// All items use <c>priority &lt; 50</c> so Unity displays every entry in the Hierarchy context menu.
     /// </summary>
     [InitializeOnLoad]
     public static class ZMUIMenuOptions
     {
-        public const string MenuRoot = "GameObject/UI/ZMUIKit/";
+        public const string MenuRoot = "GameObject/ZMUIKit/";
 
         static ZMUIMenuOptions()
         {
@@ -25,10 +26,10 @@ namespace ZM.UIKit.Editor
         }
 
         // =========================================================================
-        // Group 1: Base & Form Controls (Priority 10..29)
+        // Group 1: Base & Form Controls (Priority 0..10, strictly < 50 for Hierarchy context menu)
         // =========================================================================
 
-        [MenuItem(MenuRoot + "ZMText - 富文本 (Emoji & 外描边)", false, 10)]
+        [MenuItem(MenuRoot + "ZMText - 富文本 (Emoji & 外描边)", false, 0)]
         public static void CreateZMText(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -36,7 +37,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMText");
         }
 
-        [MenuItem(MenuRoot + "ZMImage - SDF 圆角图像", false, 11)]
+        [MenuItem(MenuRoot + "ZMImage - SDF 圆角图像", false, 1)]
         public static void CreateZMImage(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -44,7 +45,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMImage");
         }
 
-        [MenuItem(MenuRoot + "ZMRawImage - SDF 动态贴图", false, 12)]
+        [MenuItem(MenuRoot + "ZMRawImage - SDF 动态贴图", false, 2)]
         public static void CreateZMRawImage(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -52,7 +53,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMRawImage");
         }
 
-        [MenuItem(MenuRoot + "ZMButton - 手势动效按钮", false, 13)]
+        [MenuItem(MenuRoot + "ZMButton - 手势动效按钮", false, 3)]
         public static void CreateZMButton(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -60,7 +61,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMButton");
         }
 
-        [MenuItem(MenuRoot + "ZMEmojiButton - 图文表情胶囊按钮", false, 14)]
+        [MenuItem(MenuRoot + "ZMEmojiButton - 图文表情胶囊按钮", false, 4)]
         public static void CreateZMEmojiButton(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -68,7 +69,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMEmojiButton");
         }
 
-        [MenuItem(MenuRoot + "ZMInput - 安全限长输入框", false, 15)]
+        [MenuItem(MenuRoot + "ZMInput - 安全限长输入框", false, 5)]
         public static void CreateZMInput(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -76,7 +77,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMInput");
         }
 
-        [MenuItem(MenuRoot + "ZMToggle - 双态联动开关", false, 16)]
+        [MenuItem(MenuRoot + "ZMToggle - 双态联动开关", false, 6)]
         public static void CreateZMToggle(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -84,7 +85,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMToggle");
         }
 
-        [MenuItem(MenuRoot + "ZMDropdown - SDF 圆角下拉选择框", false, 17)]
+        [MenuItem(MenuRoot + "ZMDropdown - SDF 圆角下拉选择框", false, 7)]
         public static void CreateZMDropdown(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -92,7 +93,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMDropdown");
         }
 
-        [MenuItem(MenuRoot + "ZMSlider - SDF 可拖拽滑条", false, 18)]
+        [MenuItem(MenuRoot + "ZMSlider - SDF 可拖拽滑条", false, 8)]
         public static void CreateZMSlider(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -100,7 +101,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMSlider");
         }
 
-        [MenuItem(MenuRoot + "ZMProgressBar - SDF 双层追赶血条", false, 19)]
+        [MenuItem(MenuRoot + "ZMProgressBar - SDF 双层追赶血条", false, 9)]
         public static void CreateZMProgressBar(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -108,7 +109,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMProgressBar");
         }
 
-        [MenuItem(MenuRoot + "ZMEmptyRaycast - 0 顶点透明热区", false, 20)]
+        [MenuItem(MenuRoot + "ZMEmptyRaycast - 0 顶点透明热区", false, 10)]
         public static void CreateZMEmptyRaycast(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -117,10 +118,10 @@ namespace ZM.UIKit.Editor
         }
 
         // =========================================================================
-        // Group 2: Commercial Containers & System Modules (Priority 40..60)
+        // Group 2: Commercial Containers & System Modules (Priority 21..31, gap >= 11 adds separator)
         // =========================================================================
 
-        [MenuItem(MenuRoot + "ZMTabGroup - 多态页签栏 (带平滑滑块)", false, 40)]
+        [MenuItem(MenuRoot + "ZMTabGroup - 多态页签栏 (带平滑滑块)", false, 21)]
         public static void CreateZMTabGroup(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -128,7 +129,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMTabGroup");
         }
 
-        [MenuItem(MenuRoot + "ZMLoopScrollView - 0-GC 无限循环列表/网格", false, 41)]
+        [MenuItem(MenuRoot + "ZMLoopScrollView - 0-GC 无限循环列表/网格", false, 22)]
         public static void CreateZMLoopScrollView(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -136,7 +137,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMLoopScrollView");
         }
 
-        [MenuItem(MenuRoot + "ZMMarquee - 智能休眠跑马灯", false, 42)]
+        [MenuItem(MenuRoot + "ZMMarquee - 智能休眠跑马灯", false, 23)]
         public static void CreateZMMarquee(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -144,7 +145,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMMarquee");
         }
 
-        [MenuItem(MenuRoot + "ZMPolygonImage - 1-DrawCall 六维雷达图", false, 43)]
+        [MenuItem(MenuRoot + "ZMPolygonImage - 1-DrawCall 六维雷达图", false, 24)]
         public static void CreateZMPolygonImage(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -152,7 +153,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMPolygonImage");
         }
 
-        [MenuItem(MenuRoot + "ZMEmojiPicker - 全彩表情选择面板", false, 44)]
+        [MenuItem(MenuRoot + "ZMEmojiPicker - 全彩表情选择面板", false, 25)]
         public static void CreateZMEmojiPicker(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -160,7 +161,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMEmojiPicker");
         }
 
-        [MenuItem(MenuRoot + "ZMGuideMask - SDF 新手引导挖洞遮罩", false, 45)]
+        [MenuItem(MenuRoot + "ZMGuideMask - SDF 新手引导挖洞遮罩", false, 26)]
         public static void CreateZMGuideMask(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -168,7 +169,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMGuideMask");
         }
 
-        [MenuItem(MenuRoot + "ZMRedDot - 0-GC 前缀树红点角标", false, 46)]
+        [MenuItem(MenuRoot + "ZMRedDot - 0-GC 前缀树红点角标", false, 27)]
         public static void CreateZMRedDot(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -176,7 +177,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMRedDot");
         }
 
-        [MenuItem(MenuRoot + "ZMSafeArea - 异形屏安全区容器", false, 47)]
+        [MenuItem(MenuRoot + "ZMSafeArea - 异形屏安全区容器", false, 28)]
         public static void CreateZMSafeArea(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -184,7 +185,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMSafeArea");
         }
 
-        [MenuItem(MenuRoot + "ZMTooltip - 四向自适应悬浮气泡宿主", false, 48)]
+        [MenuItem(MenuRoot + "ZMTooltip - 四向自适应悬浮气泡宿主", false, 29)]
         public static void CreateZMTooltip(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -192,7 +193,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMTooltip");
         }
 
-        [MenuItem(MenuRoot + "ZMToast - 0-GC 防刷屏飘字宿主", false, 49)]
+        [MenuItem(MenuRoot + "ZMToast - 0-GC 防刷屏飘字宿主", false, 30)]
         public static void CreateZMToast(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);
@@ -200,7 +201,7 @@ namespace ZM.UIKit.Editor
             FinalizeCreated(go, parent, "ZMToast");
         }
 
-        [MenuItem(MenuRoot + "ZMNavigationGroup - 手柄焦点导航栈", false, 50)]
+        [MenuItem(MenuRoot + "ZMNavigationGroup - 手柄焦点导航栈", false, 31)]
         public static void CreateZMNavigationGroup(MenuCommand menuCommand)
         {
             Transform parent = ResolveParent(menuCommand);

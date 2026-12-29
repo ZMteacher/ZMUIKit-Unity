@@ -74,7 +74,10 @@ namespace ZM.UIKit.Editor
 
         public int callbackOrder => 0;
 
-        [MenuItem("ZMUIKit/运行打包前规范审计 (Run Pre-Build Audit)", false, 41)]
+        /// <summary>
+        /// Runs the pre-build hygiene audit manually and writes <c>Logs/ZMUIKit-BuildAudit.json</c>.
+        /// Accessible from the <c>ZMUIKit/UI 性能与规范巡检 (UI Profiler)</c> window and automatically invoked on builds.
+        /// </summary>
         public static void RunManualPreBuildAudit()
         {
             ZMBuildAuditReport report = RunBuildAudit(

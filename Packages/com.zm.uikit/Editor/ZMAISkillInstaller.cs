@@ -23,7 +23,7 @@ namespace ZM.UIKit.Editor
     {
         public const string SkillFolderName = "zmuikit";
 
-        [MenuItem("ZMUIKit/安装 AI 技能包 (Install AI Skill)", false, 81)]
+        [MenuItem("ZMUIKit/安装 AI 技能包 (Install AI Skill)", false, 80)]
         public static void InstallSkillMenu()
         {
             ZMAISkillInstallResult result = InstallSkillToProject(targetProjectRoot: null, interactive: true);

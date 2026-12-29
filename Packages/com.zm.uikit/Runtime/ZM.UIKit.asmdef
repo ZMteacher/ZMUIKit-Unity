@@ -52,6 +52,11 @@
       "name": "com.zm.asset",
       "expression": "1.0.0",
       "define": "ZM_UIKIT_HAS_ZMASSET"
+    },
+    {
+      "name": "com.unity.modules.androidjni",
+      "expression": "1.0.0",
+      "define": "ZM_UIKIT_ANDROID_JNI"
     }
   ],
   "noEngineReferences": false

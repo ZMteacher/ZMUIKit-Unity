@@ -17,7 +17,7 @@ namespace ZM.UIKit.Tests.Editor
 {
     /// <summary>
     /// Capstone EditMode unit tests covering all 4 final closing deliverables:
-    /// 1) All 22 ZMUIMenuOptions GameObject/UI/ZMUIKit/... one-click creation menus (0 null refs, 0 errors, valid Canvas channels);
+    /// 1) All 22 ZMUIMenuOptions GameObject/ZMUIKit/... one-click creation menus (0 null refs, 0 errors, priority < 50, valid Canvas channels);
     /// 2) ZMDropdown isolated Sub-Canvas (TexCoord1|2|3), option selection, bottom-edge upward auto-flip, pooling, and 0-Overdraw backdrop dismiss;
     /// 3) ZMProgressBar interactive Slider drag mode, WholeNumbers snapping, Handle tracking & Q-bounce;
     /// 4) ZMText built-in 0-GC RollNumber / RollNumberTo / SkipNumberRoll cubic ease-out, convergence, and 0 active ticks;
@@ -43,24 +43,59 @@ namespace ZM.UIKit.Tests.Editor
         }
 
         // =========================================================================
-        // 1. ZMUIMenuOptions: Invoke ALL 22 GameObject/UI/ZMUIKit/... Menus
+        // 1. ZMUIMenuOptions: Invoke ALL 22 GameObject/ZMUIKit/... Menus
         // =========================================================================
 
         [Test]
         public void ZMUIMenuOptions_All22CreationMenus_CreateValidHierarchiesWithZeroNullRefs()
         {
+            Assert.AreEqual("GameObject/ZMUIKit/", ZMUIMenuOptions.MenuRoot,
+                "All ZMUIKit Hierarchy creation menus must be consolidated under GameObject/ZMUIKit/.");
+
             MethodInfo[] methods = typeof(ZMUIMenuOptions).GetMethods(BindingFlags.Public | BindingFlags.Static);
-            var menuMethods = new List<(string path, MethodInfo method)>();
+            var menuMethods = new List<(string path, int priority, MethodInfo method)>();
+            int maxCreationPriority = int.MinValue;
             for (int i = 0; i < methods.Length; i++)
             {
                 MenuItem attr = methods[i].GetCustomAttribute<MenuItem>();
                 if (attr != null && attr.menuItem.StartsWith(ZMUIMenuOptions.MenuRoot, StringComparison.Ordinal))
                 {
-                    menuMethods.Add((attr.menuItem, methods[i]));
+                    Assert.GreaterOrEqual(attr.priority, 0, $"Menu '{attr.menuItem}' priority must be >= 0.");
+                    Assert.Less(attr.priority, 50,
+                        $"Menu '{attr.menuItem}' priority ({attr.priority}) must be < 50 so Unity shows it in the Hierarchy right-click menu.");
+                    if (attr.priority > maxCreationPriority) maxCreationPriority = attr.priority;
+                    menuMethods.Add((attr.menuItem, attr.priority, methods[i]));
                 }
             }
 
-            Assert.GreaterOrEqual(menuMethods.Count, 21, $"Expected >= 21 GameObject/UI/ZMUIKit menus, got {menuMethods.Count}.");
+            Assert.AreEqual(22, menuMethods.Count, $"Expected 22 GameObject/ZMUIKit creation menus, got {menuMethods.Count}.");
+
+            // Verify Add [ZM] Bind Prefix is under GameObject/ZMUIKit/ with priority < 50 and separated below creation items
+            MethodInfo bindPrefixMi = typeof(ZMUIBindHelperWindow).GetMethod(
+                nameof(ZMUIBindHelperWindow.AddBindPrefixMenu),
+                BindingFlags.Public | BindingFlags.Static);
+            Assert.IsNotNull(bindPrefixMi, "ZMUIBindHelperWindow.AddBindPrefixMenu must exist.");
+            MenuItem bindPrefixAttr = bindPrefixMi.GetCustomAttribute<MenuItem>();
+            Assert.IsNotNull(bindPrefixAttr, "AddBindPrefixMenu must carry [MenuItem].");
+            Assert.AreEqual("GameObject/ZMUIKit/Add [ZM] Bind Prefix", bindPrefixAttr.menuItem);
+            Assert.Less(bindPrefixAttr.priority, 50, "Add [ZM] Bind Prefix priority must be < 50 for Hierarchy context menu visibility.");
+            Assert.GreaterOrEqual(bindPrefixAttr.priority - maxCreationPriority, 11,
+                "Add [ZM] Bind Prefix must have priority >= maxCreationPriority + 11 so Unity inserts a separator line.");
+
+            // Verify zero legacy GameObject/UI/ZMUIKit/... MenuItems remain in the Editor assembly
+            Type[] editorTypes = typeof(ZMUIMenuOptions).Assembly.GetTypes();
+            for (int t = 0; t < editorTypes.Length; t++)
+            {
+                MethodInfo[] typeMethods = editorTypes[t].GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+                for (int m = 0; m < typeMethods.Length; m++)
+                {
+                    foreach (MenuItem mi in typeMethods[m].GetCustomAttributes<MenuItem>())
+                    {
+                        Assert.IsFalse(mi.menuItem.StartsWith("GameObject/UI/ZMUIKit/", StringComparison.Ordinal),
+                            $"Legacy menu path '{mi.menuItem}' on {editorTypes[t].Name}.{typeMethods[m].Name} must be migrated to GameObject/ZMUIKit/.");
+                    }
+                }
+            }
 
             var canvasGo = new GameObject("MenuTestCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             Canvas canvas = canvasGo.GetComponent<Canvas>();
@@ -70,7 +105,7 @@ namespace ZM.UIKit.Tests.Editor
             {
                 for (int i = 0; i < menuMethods.Count; i++)
                 {
-                    var (menuPath, method) = menuMethods[i];
+                    var (menuPath, _, method) = menuMethods[i];
                     Selection.activeGameObject = null;
                     method.Invoke(null, new object[] { new MenuCommand(canvasGo) });
 

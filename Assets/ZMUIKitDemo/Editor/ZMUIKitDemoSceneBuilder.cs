@@ -1413,8 +1413,8 @@ namespace ZM.UIKit.Demo.Editor
             RectTransform card11 = CreateCard("Card11_ZMProgressBar", extGrid.transform, new Vector2(0f, 0f), new Vector2(0.493f, 0.488f));
             RectTransform card12 = CreateCard("Card12_TooltipToast", extGrid.transform, new Vector2(0.507f, 0f), new Vector2(1f, 0.488f));
 
-            // 9. 全屏单 Pass SDF 新手引导遮罩层 + 顶层 ZMTooltip / ZMToast 宿主
-            GameObject guideOverlayGo = CreateStretchedRect("ZMGuideMaskOverlay", safeRoot.transform);
+            // 9. 全屏单 Pass SDF 新手引导遮罩层（挂载于根 Canvas 下、SafeAreaRoot 之后，确保刘海与超宽屏全屏遮盖零漏边）
+            GameObject guideOverlayGo = CreateStretchedRect("ZMGuideMaskOverlay", canvasGo.transform);
             ZMGuideMask guideMask = guideOverlayGo.AddComponent<ZMGuideMask>();
             guideMask.color = new Color(0.02f, 0.04f, 0.09f, 0.78f);
             guideMask.Feather = 8f;
@@ -1681,8 +1681,10 @@ namespace ZM.UIKit.Demo.Editor
             zmInput.placeholder = placeholder;
             zmInput.SafeGraphemeLimit = 15;
             zmInput.caretColor = ColAccentSky;
+            zmInput.shouldHideMobileInput = true;
             zmInput.AvoidanceTarget = card;
             var inputSo = new SerializedObject(zmInput);
+            inputSo.FindProperty("m_HideMobileInput").boolValue = true;
             inputSo.FindProperty("m_AvoidanceTarget").objectReferenceValue = card;
             inputSo.FindProperty("m_EnableKeyboardAvoidance").boolValue = true;
             inputSo.FindProperty("m_KeyboardExtraPadding").floatValue = 16f;

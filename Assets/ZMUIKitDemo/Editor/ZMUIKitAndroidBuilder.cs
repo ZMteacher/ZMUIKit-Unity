@@ -18,7 +18,7 @@ namespace ZM.UIKit.Demo.Editor
         public const string TmpOuter2PassDefaultMatAssetPath = "Packages/com.zm.uikit/Resources/Materials/ZMTMP_SDF_Outer2Pass_Default.mat";
         public const string DefaultApkOutputPath = "Builds/ZMUIKitDemo.apk";
 
-        [MenuItem("ZMUIKit/Build Android Demo APK (IL2CPP ARM64)", false, 220)]
+        [MenuItem("ZMUIKit/Demo 开发工具/构建 Android Demo APK (IL2CPP ARM64)", false, 220)]
         public static void BuildAndroidDemoFromMenu()
         {
             BuildAndroidApkInternal(DefaultApkOutputPath);
@@ -280,9 +280,11 @@ namespace ZM.UIKit.Demo.Editor
 
         private static void ConfigureAndroidToolchainPrefs()
         {
-            string editorAppPath = EditorApplication.applicationPath; // .../Unity.app
+            string editorAppPath = EditorApplication.applicationPath; // .../Unity.exe (Windows) or .../Unity.app (macOS)
             string editorRoot = Path.GetDirectoryName(editorAppPath);
-            string androidPlayer = Path.Combine(editorRoot, "PlaybackEngines", "AndroidPlayer");
+            string winAndroidPlayer = Path.Combine(editorRoot, "Data", "PlaybackEngines", "AndroidPlayer");
+            string macAndroidPlayer = Path.Combine(editorRoot, "PlaybackEngines", "AndroidPlayer");
+            string androidPlayer = Directory.Exists(winAndroidPlayer) ? winAndroidPlayer : macAndroidPlayer;
 
             string sdkPath = Path.Combine(androidPlayer, "SDK");
             string ndkPath = Path.Combine(androidPlayer, "NDK");

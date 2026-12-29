@@ -5,6 +5,7 @@ Shader "ZM/UI/GuideMask"
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
         _Color ("Mask Backdrop Color", Color) = (0, 0, 0, 0.72)
 
+        _MaskRect ("Mask Local Rect (xMin, yMin, width, height)", Vector) = (-960, -540, 1920, 1080)
         _HoleCenter ("Hole Center (Local XY)", Vector) = (0, 0, 0, 0)
         _HoleHalfSize ("Hole Half Size (Local XY)", Vector) = (100, 40, 0, 0)
         _HoleRadius ("Hole Corner Radius", Float) = 12
@@ -78,6 +79,7 @@ Shader "ZM/UI/GuideMask"
 
             fixed4 _Color;
             float4 _ClipRect;
+            float4 _MaskRect;
             float4 _HoleCenter;
             float4 _HoleHalfSize;
             float _HoleRadius;
@@ -97,7 +99,7 @@ Shader "ZM/UI/GuideMask"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(OUT);
 
                 OUT.worldPosition = v.vertex;
-                OUT.localPos = v.vertex.xy;
+                OUT.localPos = _MaskRect.xy + v.texcoord.xy * _MaskRect.zw;
                 OUT.vertex = UnityObjectToClipPos(v.vertex);
                 OUT.color = v.color * _Color;
                 return OUT;
