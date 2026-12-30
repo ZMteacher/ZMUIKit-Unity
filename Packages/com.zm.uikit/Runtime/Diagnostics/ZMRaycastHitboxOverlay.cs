@@ -201,7 +201,7 @@ namespace ZM.UIKit.Diagnostics
             }
 
             // Sweep any orphaned overlay instances left after reload or scene transitions
-            ZMRaycastHitboxOverlay[] stray = FindObjectsOfType<ZMRaycastHitboxOverlay>();
+            ZMRaycastHitboxOverlay[] stray = ZMUnityCompat.FindAllObjects<ZMRaycastHitboxOverlay>();
             for (int i = 0; i < stray.Length; i++)
             {
                 DestroyOverlayInstance(stray[i]);
@@ -281,7 +281,7 @@ namespace ZM.UIKit.Diagnostics
 
             if (includeDontDestroyOnLoadScan)
             {
-                Canvas[] canvases = FindObjectsOfType<Canvas>();
+                Canvas[] canvases = ZMUnityCompat.FindAllObjects<Canvas>();
                 for (int i = 0; i < canvases.Length; i++)
                 {
                     Canvas c = canvases[i];

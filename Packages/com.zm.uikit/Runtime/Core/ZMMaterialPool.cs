@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace ZM.UIKit.Core
 {
@@ -139,6 +140,8 @@ namespace ZM.UIKit.Core
     {
         public const string SdfShaderName = "ZM/UI/SDF";
         public const string SdfDefaultMaterialResourcePath = "Materials/ZMUI_SDF_Default";
+        public const string TmpMobileSdfShaderName = "ZM/TMP/SDF Mobile";
+        public const string TmpMobileSdfDefaultMaterialResourcePath = "Materials/ZMTMP_SDF_Mobile_Default";
         public const string TmpOuter2PassShaderName = "ZM/TMP/SDF Outer 2-Pass";
         public const string TmpOuter2PassDefaultMaterialResourcePath = "Materials/ZMTMP_SDF_Outer2Pass_Default";
 
@@ -276,12 +279,18 @@ namespace ZM.UIKit.Core
                 }
                 else if (outlineMode == ZMTextOutlineMode.OuterTwoPass)
                 {
-                    Shader outer2Pass = GetTmpOuter2PassShader();
-                    if (outer2Pass != null)
+                    // Under Built-in RP (currentRenderPipeline == null), CanvasRenderer executes both passes of
+                    // ZM/TMP/SDF Outer 2-Pass (Pass 1 outline base + Pass 2 full face).
+                    // Under SRP (URP / HDRP), single-pass UI rendering drops Pass 2; staying on the font's 1-Pass
+                    // SDF shader with positive _FaceDilate compensation keeps both outline and full face visible!
+                    if (GraphicsSettings.currentRenderPipeline == null)
                     {
-                        mat.shader = outer2Pass;
+                        Shader outer2Pass = GetTmpOuter2PassShader();
+                        if (outer2Pass != null)
+                        {
+                            mat.shader = outer2Pass;
+                        }
                     }
-                    // 2-Pass layered pure outward outline (Pass 1 outline base + Pass 2 full face) for cursive Arabic / overlapping glyphs
                     if (mat.HasProperty(s_FaceDilateId))
                     {
                         mat.SetFloat(s_FaceDilateId, Mathf.Clamp(baseDilate + clampedWidth, -1f, 1f));

@@ -163,7 +163,7 @@ namespace ZM.UIKit.Core
                 }
             }
 
-            Canvas[] canvases = Object.FindObjectsOfType<Canvas>();
+            Canvas[] canvases = ZMUnityCompat.FindAllObjects<Canvas>();
             Canvas bestCameraRoot = null;
             int bestCameraOrder = int.MinValue;
             Canvas bestAnyRoot = null;

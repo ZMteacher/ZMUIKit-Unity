@@ -199,7 +199,7 @@ namespace ZM.UIKit.Components
 
                     m_ContentText = labelGo.AddComponent<ZMText>();
                     m_ContentText.alignment = TextAlignmentOptions.Center;
-                    m_ContentText.enableWordWrapping = false;
+                    ZMUnityCompat.SetWordWrapping(m_ContentText, false);
                     m_ContentText.raycastTarget = false;
                 }
             }

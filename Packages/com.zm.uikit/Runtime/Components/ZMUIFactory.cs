@@ -65,7 +65,7 @@ namespace ZM.UIKit.Components
                 }
             }
 
-            Canvas existing = UnityEngine.Object.FindObjectOfType<Canvas>();
+            Canvas existing = ZMUnityCompat.FindFirstObject<Canvas>();
             if (existing != null && existing.gameObject.activeInHierarchy)
             {
                 Canvas root = existing.rootCanvas != null ? existing.rootCanvas : existing;
@@ -352,7 +352,7 @@ namespace ZM.UIKit.Components
             caption.fontStyle = FontStyles.Bold;
             caption.color = Color.white;
             caption.alignment = TextAlignmentOptions.MidlineLeft;
-            caption.enableWordWrapping = false;
+            ZMUnityCompat.SetWordWrapping(caption, false);
             caption.overflowMode = TextOverflowModes.Ellipsis;
             caption.raycastTarget = false;
 
@@ -726,7 +726,7 @@ namespace ZM.UIKit.Components
             txt.fontSize = 19f;
             txt.color = Color.white;
             txt.alignment = TextAlignmentOptions.MidlineLeft;
-            txt.enableWordWrapping = false;
+            ZMUnityCompat.SetWordWrapping(txt, false);
             txt.raycastTarget = false;
 
             ZMMarquee marquee = go.AddComponent<ZMMarquee>();
@@ -967,11 +967,10 @@ namespace ZM.UIKit.Components
 
         private static void EnsureEventSystem()
         {
-            if (UnityEngine.Object.FindObjectOfType<EventSystem>() == null)
+            if (ZMUnityCompat.FindFirstObject<EventSystem>() == null)
             {
                 var esGo = new GameObject("EventSystem");
-                esGo.AddComponent<EventSystem>();
-                esGo.AddComponent<StandaloneInputModule>();
+                ZMEventSystemInputAdapter.EnsureEventSystemInputModule(esGo);
             }
         }
     }

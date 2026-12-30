@@ -1008,7 +1008,7 @@ namespace ZM.UIKit.Components
             label.fontSize = m_ItemFontSize;
             label.color = m_ItemTextColor;
             label.alignment = TextAlignmentOptions.MidlineLeft;
-            label.enableWordWrapping = false;
+            ZMUnityCompat.SetWordWrapping(label, false);
             label.overflowMode = TextOverflowModes.Ellipsis;
             label.raycastTarget = false;
             label.EnableEmojiPreprocess = m_CaptionText != null && m_CaptionText.EnableEmojiPreprocess;

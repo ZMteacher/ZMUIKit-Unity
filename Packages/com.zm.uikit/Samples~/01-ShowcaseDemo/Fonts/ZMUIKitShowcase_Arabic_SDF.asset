@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: ZMUIKitShowcase_Arabic_SDF_Material
-  m_Shader: {fileID: 4800000, guid: 1d5d3aad9008543878c7d0ddbd450d82, type: 3}
+  m_Shader: {fileID: 4800000, guid: a9e7c3b142f5489d9b1e6c2a8f4d0e71, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []

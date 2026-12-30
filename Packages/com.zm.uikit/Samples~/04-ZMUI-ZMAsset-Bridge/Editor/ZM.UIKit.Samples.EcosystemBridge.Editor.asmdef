@@ -1,0 +1,19 @@
+{
+    "name": "ZM.UIKit.Samples.EcosystemBridge.Editor",
+    "rootNamespace": "ZM.UIKit.Samples.EcosystemBridge.Editor",
+    "references": [
+        "ZM.UIKit",
+        "ZM.UIKit.Samples.EcosystemBridge"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

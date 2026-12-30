@@ -28,4 +28,5 @@
 ## 自包含设计说明
 
 - 本示例自带独立程序集 `ZM.UIKit.Samples.ShowcaseDemo.asmdef` 与独立命名空间 `ZM.UIKit.Samples.ShowcaseDemo`，不与宿主工程代码或顶栏菜单冲突；
-- 内置烘焙好的 CJK 与阿拉伯语 SDF 字体，且材质直接引用包内 `ZM/TMP/SDF Outer 2-Pass` Shader，即使宿主工程尚未安装 `TMP Essential Resources` 也能正常渲染与运行。
+- 内置静态预烘焙 CJK 与阿拉伯语 SDF 字体，材质直接引用包内单 Pass `ZM/TMP/SDF Mobile` Shader（Built-in / URP / HDRP 与 Unity 2021.3 / 2022.3 / Unity 6 全管线通用），即使宿主工程尚未安装 `TMP Essential Resources` 也能清晰渲染；
+- 场景 `EventSystem` 已挂载 `ZMEventSystemInputAdapter`，自动适配 Legacy Input Manager、New Input System Only 与 Both 三种输入模式，零 `InvalidOperationException` 开箱运行。

@@ -1260,10 +1260,9 @@ namespace ZM.UIKit.Demo.Editor
             cam.orthographic = true;
             camGo.AddComponent<AudioListener>();
 
-            // 2. 唯一 EventSystem
+            // 2. 唯一 EventSystem（挂载 ZMEventSystemInputAdapter 兼容 Legacy / New Input System / Both）
             var esGo = new GameObject("EventSystem");
-            esGo.AddComponent<EventSystem>();
-            esGo.AddComponent<StandaloneInputModule>();
+            ZMEventSystemInputAdapter.EnsureEventSystemInputModule(esGo);
 
             // 3. 根 Canvas (1920x1080 Scale With Screen Size, Match = 0.5)
             var canvasGo = new GameObject("Canvas", typeof(RectTransform));

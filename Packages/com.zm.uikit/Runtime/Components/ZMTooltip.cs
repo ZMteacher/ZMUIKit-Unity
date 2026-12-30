@@ -599,7 +599,7 @@ namespace ZM.UIKit.Components
                 return s_ActiveInstance;
             }
 
-            ZMTooltip existing = FindObjectOfType<ZMTooltip>(includeInactive: true);
+            ZMTooltip existing = ZMUnityCompat.FindFirstObject<ZMTooltip>(includeInactive: true);
             if (existing != null)
             {
                 s_ActiveInstance = existing;
@@ -697,7 +697,7 @@ namespace ZM.UIKit.Components
                 m_TitleText.fontStyle = FontStyles.Bold;
                 m_TitleText.color = new Color(0.97f, 0.98f, 0.99f, 1f);
                 m_TitleText.alignment = TextAlignmentOptions.TopLeft;
-                m_TitleText.enableWordWrapping = true;
+                ZMUnityCompat.SetWordWrapping(m_TitleText, true);
                 m_TitleText.raycastTarget = false;
                 m_TitleText.EnableEmojiPreprocess = m_EnableEmojiPreprocess;
             }
@@ -712,7 +712,7 @@ namespace ZM.UIKit.Components
                 m_BodyText.fontSize = 17f;
                 m_BodyText.color = new Color(0.79f, 0.84f, 0.91f, 1f);
                 m_BodyText.alignment = TextAlignmentOptions.TopLeft;
-                m_BodyText.enableWordWrapping = true;
+                ZMUnityCompat.SetWordWrapping(m_BodyText, true);
                 m_BodyText.lineSpacing = 4f;
                 m_BodyText.raycastTarget = false;
                 m_BodyText.EnableEmojiPreprocess = m_EnableEmojiPreprocess;

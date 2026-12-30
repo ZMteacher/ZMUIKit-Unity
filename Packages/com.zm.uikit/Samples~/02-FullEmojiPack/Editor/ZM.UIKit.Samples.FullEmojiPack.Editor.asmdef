@@ -1,0 +1,20 @@
+{
+    "name": "ZM.UIKit.Samples.FullEmojiPack.Editor",
+    "rootNamespace": "ZM.UIKit.Samples.FullEmojiPack.Editor",
+    "references": [
+        "ZM.UIKit",
+        "ZM.UIKit.Editor",
+        "ZM.UIKit.Samples.FullEmojiPack"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

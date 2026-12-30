@@ -258,8 +258,8 @@ namespace ZM.UIKit.Demo
         /// </summary>
         public void OnZMTick(float deltaTime, float unscaledDeltaTime)
         {
-            // Android 系统返回键 / 侧滑返回手势一键退出
-            if (Input.GetKeyDown(KeyCode.Escape))
+            // Android 系统返回键 / 侧滑返回手势一键退出（兼容 Legacy / New Input System / Both）
+            if (ZMEventSystemInputAdapter.WasEscapePressedThisFrame())
             {
                 if (m_GuideMask != null && m_GuideMask.gameObject.activeSelf)
                 {
