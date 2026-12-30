@@ -121,6 +121,9 @@ Shader "ZM/TMP/SDF Outer 2-Pass"
         float4 _ClipRect;
         float _MaskSoftnessX;
         float _MaskSoftnessY;
+        float _UIMaskSoftnessX;
+        float _UIMaskSoftnessY;
+        int _UIVertexColorAlwaysGammaSpace;
 
         struct vertex_t
         {
@@ -128,7 +131,13 @@ Shader "ZM/TMP/SDF Outer 2-Pass"
             float4 vertex    : POSITION;
             float3 normal    : NORMAL;
             fixed4 color     : COLOR;
+            #if UNITY_VERSION >= 202320
+            // Unity 2023.2+ / Unity 6 (com.unity.ugui 2.0+ built-in TMP) packs SDF xScale into TEXCOORD0.w
+            // and uses TEXCOORD1.xy for per-glyph face UVs (y = 0 at bottom edge, 1 at top edge).
+            float4 texcoord0 : TEXCOORD0;
+            #else
             float2 texcoord0 : TEXCOORD0;
+            #endif
             float2 texcoord1 : TEXCOORD1;
         };
 
@@ -156,7 +165,13 @@ Shader "ZM/TMP/SDF Outer 2-Pass"
             UNITY_TRANSFER_INSTANCE_ID(input, output);
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
-            float bold = step(input.texcoord1.y, 0);
+            #if UNITY_VERSION >= 202320
+            float xScale = input.texcoord0.w;
+            #else
+            float xScale = input.texcoord1.y;
+            #endif
+
+            float bold = step(xScale, 0);
 
             float4 vert = input.vertex;
             vert.x += _VertexOffsetX;
@@ -167,7 +182,7 @@ Shader "ZM/TMP/SDF Outer 2-Pass"
             pixelSize /= float2(_ScaleX, _ScaleY) * abs(mul((float2x2)UNITY_MATRIX_P, _ScreenParams.xy));
 
             float scale = rsqrt(dot(pixelSize, pixelSize));
-            scale *= abs(input.texcoord1.y) * _GradientScale * (_Sharpness + 1);
+            scale *= abs(xScale) * _GradientScale * (_Sharpness + 1);
             if (UNITY_MATRIX_P[3][3] == 0)
             {
                 scale = lerp(abs(scale) * (1 - _PerspectiveFilter), scale,
@@ -182,6 +197,11 @@ Shader "ZM/TMP/SDF Outer 2-Pass"
             scale /= 1 + (_OutlineSoftness * _ScaleRatioA * scale);
             float bias = (0.5 - weight) * scale - 0.5;
             float outline = _OutlineWidth * _ScaleRatioA * 0.5 * scale;
+
+            if (_UIVertexColorAlwaysGammaSpace && !IsGammaSpace())
+            {
+                input.color.rgb = UIGammaToLinear(input.color.rgb);
+            }
 
             float opacity = input.color.a;
 
@@ -208,11 +228,12 @@ Shader "ZM/TMP/SDF Outer 2-Pass"
             output.outlineColor = outlineColor;
             output.texcoord0 = float4(input.texcoord0.x, input.texcoord0.y, maskUV.x, maskUV.y);
             output.param = half4(scale, bias - outline, bias + outline, bias);
+            const half2 maskSoftness = half2(max(_UIMaskSoftnessX, _MaskSoftnessX), max(_UIMaskSoftnessY, _MaskSoftnessY));
             output.mask = half4(vert.xy * 2 - clampedRect.xy - clampedRect.zw,
-                0.25 / (0.25 * half2(_MaskSoftnessX, _MaskSoftnessY) + pixelSize.xy));
+                0.25 / (0.25 * maskSoftness + pixelSize.xy));
 
             #if (UNDERLAY_ON || UNDERLAY_INNER)
-            output.texcoord1 = float4(input.texcoord0 + layerOffset, opacity, 0);
+            output.texcoord1 = float4(input.texcoord0.xy + layerOffset, opacity, 0);
             output.underlayParam = half2(layerScale, layerBias);
             #endif
 

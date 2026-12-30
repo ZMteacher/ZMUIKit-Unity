@@ -1309,7 +1309,7 @@ namespace ZM.UIKit.Demo.Editor
             SetRectOffsets(titleText.rectTransform, new Vector2(0f, 0.45f), new Vector2(1f, 1f), new Vector2(28f, 4f), new Vector2(-920f, -10f));
 
             ZMText subtitleText = CreateZMText("Subtitle", headerGo.transform, cjkFont,
-                "三大页签全场景演示 · 顶部菜单 ZM -> ZMUIKit -> 全局显示实时点击热区 持久化显示实时交互热区",
+                "三大页签全场景演示 · 顶部菜单 ZM/ZMUIKit -> 全局显示实时点击热区 持久化显示实时交互热区",
                 16.5f, FontStyles.Normal, ColTextMuted, TextAlignmentOptions.Left);
             SetRectOffsets(subtitleText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.48f), new Vector2(28f, 10f), new Vector2(-920f, -2f));
 
