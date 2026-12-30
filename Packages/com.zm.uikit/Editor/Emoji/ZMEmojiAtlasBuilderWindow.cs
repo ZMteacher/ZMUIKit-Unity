@@ -10,15 +10,8 @@ namespace ZM.UIKit.Editor
     /// </summary>
     public sealed class ZMEmojiAtlasBuilderWindow : EditorWindow
     {
-        private string m_SourceDirectory = string.Empty;
-        private string m_OutputPngAssetPath = "Assets/Resources/Emoji/CustomEmoji_Atlas.png";
-        private string m_OutputSpriteAssetPath = "Assets/Resources/Emoji/CustomEmoji_SpriteAsset.asset";
-        private int m_CellSize = 56;
-        private int m_Padding = 2;
-        private bool m_ExcludeRegionFlags = true;
-        private string m_LastSummary;
+        private readonly ZMEmojiAtlasBuilderView m_View = new ZMEmojiAtlasBuilderView();
 
-        [MenuItem("ZMUIKit/表情图集构建器 (Emoji Atlas Builder)", false, 62)]
         public static void OpenWindow()
         {
             ZMEmojiAtlasBuilderWindow win = GetWindow<ZMEmojiAtlasBuilderWindow>("ZM Emoji Atlas Builder");
@@ -27,6 +20,26 @@ namespace ZM.UIKit.Editor
         }
 
         private void OnGUI()
+        {
+            m_View.DrawGUI();
+        }
+    }
+
+    /// <summary>
+    /// Shared IMGUI workbench view reused by both <see cref="ZMEmojiAtlasBuilderWindow"/>
+    /// and the Asset Baker tab inside <see cref="ZMUIKitWindow"/>.
+    /// </summary>
+    internal sealed class ZMEmojiAtlasBuilderView
+    {
+        private string m_SourceDirectory = string.Empty;
+        private string m_OutputPngAssetPath = "Assets/Resources/Emoji/CustomEmoji_Atlas.png";
+        private string m_OutputSpriteAssetPath = "Assets/Resources/Emoji/CustomEmoji_SpriteAsset.asset";
+        private int m_CellSize = 56;
+        private int m_Padding = 2;
+        private bool m_ExcludeRegionFlags = true;
+        private string m_LastSummary;
+
+        public void DrawGUI()
         {
             EditorGUILayout.LabelField("ZMUIKit Emoji Atlas & TMP_SpriteAsset Builder", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(

@@ -16,8 +16,8 @@ MonoBehaviour:
   m_ValidHitboxColor: {r: 0.13333334, g: 0.92156863, b: 0.39215687, a: 0.92156863}
   m_RedundantRaycastColor: {r: 1, g: 0.21960784, b: 0.21960784, a: 0.9411765}
   m_VisualBoundsColor: {r: 1, g: 1, b: 1, a: 0.84313726}
-  m_HitboxBorderWidth: 2.5
-  m_HitboxFillAlpha: 0.14
+  m_HitboxBorderWidth: 2.8
+  m_HitboxFillAlpha: 0.15
   m_RtlArabicSupport: 0
   m_DefaultButtonHitExpansion: 20
   m_DefaultButtonPressedScale: 1.05

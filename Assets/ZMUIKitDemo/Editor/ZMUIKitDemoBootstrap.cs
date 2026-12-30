@@ -36,7 +36,7 @@ namespace ZM.UIKit.Demo.Editor
             }
         }
 
-        [MenuItem("ZMUIKit/Demo 开发工具/打开交互示例场景", false, 200)]
+        [MenuItem("ZM/ZMUIKit/Demo 开发工具/打开交互示例场景", false, 200)]
         public static void OpenDemoSceneMenu()
         {
             if (!File.Exists(Path.GetFullPath(ZMUIKitDemoSceneBuilder.DemoScenePath)))
@@ -50,7 +50,7 @@ namespace ZM.UIKit.Demo.Editor
             }
         }
 
-        [MenuItem("ZMUIKit/Demo 开发工具/重建示例场景", false, 201)]
+        [MenuItem("ZM/ZMUIKit/Demo 开发工具/重建示例场景", false, 201)]
         public static void RebuildDemoSceneMenu()
         {
             if (!Application.isBatchMode && !EditorUtility.DisplayDialog(

@@ -218,3 +218,16 @@ Unity -batchmode -quit -projectPath /path/to/UnityProject \
   "errors": []
 }
 ```
+
+---
+
+## 五、AI 技能包与 `AGENTS.md` 自动静默安装与 SHA-256 指纹热同步
+
+- **零点击自动安装与随版本热同步**：导入 `com.zm.uikit` UPM 包并打开 Unity 后，`ZMAISkillInstaller.AutoSyncOnEditorLoad()`（`[InitializeOnLoadMethod]`）以纯 `System.IO`（不触发 `AssetDatabase.Refresh()`）自动将 `Packages/com.zm.uikit/Skills~/zmuikit/` 同步至工程根目录 `.agents/skills/zmuikit/` 与 `.claude/skills/zmuikit/`，并无损合并 `AGENTS.md` 受管区块（`<!-- ZMUIKIT-AI-RULES:BEGIN/END -->`，绝不覆盖宿主自有规则或兄弟包区块）。
+- **版本 + SHA-256 指纹双校验与缺失自愈**：基于 `package.json` 版本号与 `Skills~/zmuikit/` 全部文件（规范化相对路径与字节内容）计算确定性指纹 `<version>:<16位hex>` 并写入 `.zm-skill-stamp` 与 `ProjectSettings/ZMUIKitEditorSettings.json`：
+  - 指纹一致且文件与受管区块齐全时 `< 0.2ms` 立即返回 `UpToDate`（0 磁盘写入、0 控制台日志）；
+  - 首次导包返回 `Installed` 并清理废弃旧文件（仅输出 1 行日志）；
+  - 包版本/内容更新或技能文件被误删时返回 `Updated` 自动覆盖自愈（仅输出 1 行日志）。
+- **只读 CI 开关、控制中心管理与无损卸载**：
+  - 设置环境变量 `ZM_DISABLE_AUTO_SKILL_INSTALL=1`（或 `true`，忽略大小写）时自动跳过并返回 `Disabled`；
+  - 可在顶部菜单 **`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能`** 或 **`Project Settings -> ZMUIKit`** 中开关自动同步、点击强制重同步或无损卸载（亦支持 `ZMAISkillInstaller.InstallSkillToProject()` / `UninstallFromProject()`）。

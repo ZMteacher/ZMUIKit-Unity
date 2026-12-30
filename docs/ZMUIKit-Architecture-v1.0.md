@@ -251,7 +251,7 @@ Packages/com.zm.uikit/
   "license": "MIT",
   "author": {
     "name": "ZM Team",
-    "url": "https://github.com/ZM-Game/ZMUIKit"
+    "url": "https://github.com/ZMteacher/ZMUIKit-Unity"
   },
   "keywords": [
     "ui",
@@ -1804,7 +1804,7 @@ flowchart LR
 
 ## 9. 附录：当前仓库初始化核查与落地前置清单
 
-在起草本架构说明书前，已对 `/Users/adim/Documents/GitProject/ZMUIKit` 进行了只读现状盘点，当前仓库状态与 v1.0 编码落地前需确认的事项如下：
+在起草本架构说明书前，已对 `./`（ZMUIKit 仓库根目录）进行了只读现状盘点，当前仓库状态与 v1.0 编码落地前需确认的事项如下：
 
 1. **当前仓库现状**：
    - 本地目录目前为 **全新空 Git 仓库**（分支 `main`，尚无任何 Commit，工作区仅存在 `.git/` 与 macOS 系统文件 `.DS_Store`，无任何历史代码、Unity 工程或包骨架文件）。

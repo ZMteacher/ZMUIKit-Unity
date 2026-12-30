@@ -58,40 +58,44 @@
 
 - **Scheme A Chinese Modular Card Inspectors**: `ZMEditorGUI` (native top + collapsible cards below, live summary pills, `2×2` corner matrix) + **25 custom 64×64 component icons**.
 - **`GameObject -> ZMUIKit`** (**22 one-click ready-to-use creation menus**, disabling `raycastTarget` on non-interactive nodes by default).
-- **Global 1-DrawCall Raycast Hitbox Visualizer**: `ZMUIKit -> 全局显示实时点击热区` / `Project Settings -> ZMUIKit` / runtime `ZMUIKitSettings.ShowRaycastHitboxes = true`.
-- **`ZMUIKit -> UI 性能与规范巡检 (UI Profiler)`**: GPU Overdraw heatmap, UGUI depth-simulated batch-break analyzer, Raycast audit, `ZMUIPrefabLinter` one-click art-guideline check & batch fix, and integrated `Logs/ZMUIKit-BuildAudit.json` pre-build audit button (also auto-runs on player builds).
-- **Asset & Migration Tools**: `ZMUIKit -> 字体资产烘焙 (Font Asset Baker)` (4 commercial presets + batch font replacer), `表情图集构建器 (Emoji Atlas Builder)` (SFNT `COLRv1/OT-SVG` guard + flag compliance filter), `文字渐变 LUT 烘焙 (Text Gradient LUT Baker)` (`1×32` LUT), and `无损迁移向导 (Migration Wizard)` (in-place lossless YAML `m_Script` GUID upgrade preserving all references & `onClick`).
+- **All-in-One Control Center (`ZM -> ZMUIKit -> 控制中心 (Control Center)`)**: Clean 2-entry top menu bar under `ZM/ZMUIKit` (`ZM -> ZMUIKit -> 控制中心 (Control Center)` + `ZM -> ZMUIKit -> 全局显示实时点击热区`). Five unified native UI Toolkit workspaces (`交互与热区` / `全球化与混排` / `性能与规范巡检` / `资产烘焙中心` / `迁移与 AI 技能`) with bidirectional `Project Settings -> ZMUIKit` sync and pop-out standalone windows.
+- **Global 1-DrawCall Raycast Hitbox Visualizer**: `ZM -> ZMUIKit -> 全局显示实时点击热区` / `ZM -> ZMUIKit -> 控制中心 (Control Center)` / `Project Settings -> ZMUIKit` / runtime `ZMUIKitSettings.ShowRaycastHitboxes = true`.
+- **Embedded `ZMUIProfiler` (Control Center -> `性能与规范巡检`)**: GPU Overdraw heatmap, UGUI depth-simulated batch-break analyzer, Raycast audit, `ZMUIPrefabLinter` one-click art-guideline check & batch fix, and integrated `Logs/ZMUIKit-BuildAudit.json` pre-build audit button (also auto-runs on player builds).
+- **Asset & Migration Workbenches (Control Center -> `资产烘焙中心` / `迁移与 AI 技能`)**: `Font Asset Baker` (4 commercial presets + batch font replacer), `Emoji Atlas Builder` (SFNT `COLRv1/OT-SVG` guard + flag compliance filter), `Text Gradient LUT Baker` (`1×32` LUT), and `Migration Wizard` (in-place lossless YAML `m_Script` GUID upgrade preserving all references & `onClick`).
 - **`ZMUI v2.0` Synergy**: `GameObject -> ZMUIKit -> Add [ZM] Bind Prefix`, optional `ZM.UI.UIKit` bridge, one-click `ZMUI Control Center` mapping injection (embedding `ZMUIBindHelperWindow`), `Shift+G` partial-class event codegen, and `Canvas.enabled = false` auto-sleep.
 
 ### 5. AI-Native Toolchain & Cross-Platform Agent Skill
 
 - **Deterministic C# Factory (`ZMUIFactory`)**: 22 zero-reflection one-line factory methods + `EnsureCanvas`, powering both Editor menus and AI code generation.
 - **Headless Agent CLI (`ZM.UIKit.Editor.AI.ZMUIKitAgentCLI`)**: Batchmode `CompileBlueprint` (JSON Blueprint -> `.prefab`), `AuditAsset` (`ZMUIPrefabLinter` + `ZMCanvasBatchAnalyzer` + redundant raycast & SDF channel audit JSON), and `RenderPreview` (offscreen GPU RenderTexture PNG for multimodal visual QA).
-- **One-Click Skill Installer**: Menu **`ZMUIKit -> 安装 AI 技能包 (Install AI Skill)`** deploys `Skills~/zmuikit/` directly into `.agents/skills/zmuikit/` and `.claude/skills/zmuikit/`.
+- **Zero-Click Automatic Lossless AI Rules & Skill Hot-Sync**: Importing or upgrading `com.zm.uikit` automatically syncs `Skills~/zmuikit/` into `.agents/skills/zmuikit/` & `.claude/skills/zmuikit/` (with `.zm-skill-stamp` version + SHA-256 fingerprint, `< 0.2ms` zero-write fast path, and missing-file self-healing) and losslessly merges the managed `<!-- ZMUIKIT-AI-RULES -->` block into root `AGENTS.md` via `[InitializeOnLoadMethod]` (never overwrites host project rules; disable in read-only CI via `ZM_DISABLE_AUTO_SKILL_INSTALL=1`, or manage/force re-sync/uninstall anytime inside **`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能`** or `Project Settings -> ZMUIKit`).
 
 ---
 
 ## Installation
 
-### 1. UPM Git URL (Pure `upm` Branch — Recommended)
+### 1. UPM Git URL (Recommended)
 
 In Unity Package Manager (`+` -> `Add package from git URL...`):
 
 ```text
-https://github.com/ZM-Game/ZMUIKit.git#upm
+https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit
 ```
 
-### 2. UPM Git URL (Monorepo Subpath)
+### 2. `Packages/manifest.json` (Optional `ZMUI v2.0` Companion)
 
-```text
-https://github.com/ZM-Game/ZMUIKit.git?path=/Packages/com.zm.uikit#v1.1.0
+```json
+{
+  "dependencies": {
+    "com.zm.uikit": "https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit",
+    "com.zm.ui": "https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0"
+  }
+}
 ```
 
-### 3. OpenUPM CLI
+### 3. Local Disk
 
-```bash
-openupm add com.zm.uikit
-```
+In Unity Package Manager (`+` -> `Add package from disk...`), select `Packages/com.zm.uikit/package.json`.
 
 ---
 

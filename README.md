@@ -25,7 +25,7 @@
 
 ## 🖼 实机效果画廊（Visual Showcase）
 
-> 以下全部为 Unity 实机渲染与编辑器真机截图，仓库文档图片集中存放于根目录 `docs/images/`，**绝不打入 `Packages/com.zm.uikit/`，保证 `#upm` 安装包 0 字节膨胀**。
+> 以下全部为 Unity 实机渲染与编辑器真机截图，仓库文档图片集中存放于根目录 `docs/images/`，**绝不打入 `Packages/com.zm.uikit/`，保证 UPM 安装包 0 字节膨胀**。
 
 <p align="center">
   <img src="docs/images/showcase-v3-suite.png" alt="ZMUIKit v3.0 全场景扩展实机渲染" width="100%" />
@@ -125,7 +125,7 @@
 | 能力模块 | 入口与载体 | 解决的核心痛点 |
 | :--- | :--- | :--- |
 | **LLM 标准索引** | [`llms.txt`](llms.txt) · [`llms-full.txt`](llms-full.txt) · [`AI-Integration-Spec.md`](Packages/com.zm.uikit/Documentation~/AI-Integration-Spec.md) | 零幻觉提供全量精确 API、`[SerializeField]` 私有字段名、10 条性能红线与 JSON Blueprint Schema v1.0 |
-| **跨平台 `zmuikit` Agent Skill** | [`Packages/com.zm.uikit/Skills~/zmuikit/SKILL.md`](Packages/com.zm.uikit/Skills~/zmuikit/SKILL.md) + 菜单 **`ZMUIKit -> 安装 AI 技能包 (Install AI Skill)`** | 渐进式披露技能包（含 8 大商业配方与 `ZMUI 2.0` SOP），一键部署到宿主工程 `.agents/skills/zmuikit/` 与 `.claude/skills/zmuikit/` |
+| **跨平台 `zmuikit` Agent Skill & 自动无损同步** | [`Packages/com.zm.uikit/Skills~/zmuikit/SKILL.md`](Packages/com.zm.uikit/Skills~/zmuikit/SKILL.md) + **`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能`** | 渐进式披露技能包（含 8 大商业配方与 `ZMUI 2.0` SOP）；UPM 导入 / 升级打开 Unity 即通过 `[InitializeOnLoadMethod]` 按 `.zm-skill-stamp` SHA-256 指纹**自动无损热同步**至 `.agents/skills/zmuikit/`、`.claude/skills/zmuikit/` 与 `AGENTS.md` 受管区块（`< 0.2ms` 零写入短路、缺文件自愈、绝不覆盖宿主自有规则；只读 CI 可设 `ZM_DISABLE_AUTO_SKILL_INSTALL=1`，亦可随时在控制中心或 `Project Settings -> ZMUIKit` 管理与无损移除） |
 | **零反射成品工厂 `ZMUIFactory`** | `ZM.UIKit.Components.ZMUIFactory`（22 个公开工厂方法 + `EnsureCanvas`） | 一行 C# 构建全部成品控件，自动补齐 `TexCoord1~3`、规范字体与防呆 `raycastTarget = false`，彻底杜绝 AI 手搓裸 `.prefab` YAML |
 | **无头 CLI 闭环 `ZMUIKitAgentCLI`** | `CompileBlueprint` · `AuditAsset` · `RenderPreview`（`ZM.UIKit.Editor.AI`） | Unity `-batchmode` 一键将 JSON 蓝图编成 `.prefab` -> 联合 `ZMUIPrefabLinter` & `ZMCanvasBatchAnalyzer` 输出 JSON 体检报告 -> 离屏 GPU 导出高清 PNG 供多模态 AI 视觉自检 |
 
@@ -166,12 +166,12 @@
 | :-: | :--- | :--- |
 | 1 | **方案 A 全中文模块化卡片 Inspector + 25 枚图标** | 纯原生 `ZMEditorGUI`（零 Odin 依赖）覆盖全部组件与 Settings：采用 **“上原生、下卡片”** 结构，提供左侧 3px 状态色条、标题栏实时参数摘要胶囊、未启用项单行收折、`ZMImage` 的 **`2×2` 空间圆角矩阵**，并已永久绑定 **25 枚专属 64×64 彩色组件图标**。 |
 | 2 | **`GameObject -> ZMUIKit/...`（22 项右键成品菜单）** | Hierarchy 右键 **22 项一键成品创建菜单**（覆盖全部核心与商业组件），自动补齐 `1920×1080` Canvas、`EventSystem`、`TexCoord1~3` 通道与默认字体，**出厂默认关闭纯展示节点 `raycastTarget`**，支持一步 `Undo`。 |
-| 3 | **全局 `1-DrawCall` 实时四向热区与冗余射线可视化** | 三路一键开关：顶部菜单 **`ZMUIKit -> 全局显示实时点击热区`**、**`ZMUIKit -> 全局设置 (Settings...)`**（内含定位配置文件按钮）、或真机 GM 单行代码 **`ZMUIKitSettings.ShowRaycastHitboxes = true`**；以独立 Sub-Canvas 1-DrawCall 翠绿线框实时标注含 `Raycast Padding` 的真实热区与冗余射线，关闭后 `0 组件 / 0 DrawCall / 0 GC`。 |
-| 4 | **`ZMUIKit -> UI 性能与规范巡检 (UI Profiler)` & 构建前自动审计** | 一站式 UI 性能抓鬼仪与质检中心：<br />• **GPU Overdraw 热力图预览**；<br />• **UGUI 深度模拟精准合批分析**（直指断合批元凶）；<br />• **Raycast 冗余射线审计与一键清理**；<br />• **`ZMUIPrefabLinter` 美术规范一键巡检与批量修复**（查杀非标准缩放、Z 轴偏移、未绑定规范字体、贴图内存隐患）；<br />• **构建前自动审计**（构建时自动触发，亦可在巡检窗口内一键手动导出 `Logs/ZMUIKit-BuildAudit.json` 检查动态字体与 Emoji 合规）。 |
-| 5 | **`ZMUIKit -> 字体资产烘焙 (Font Asset Baker)`** | 内置 **4 大商用预设 SDF 字体烘焙**（中文动态字库 / 阿语静态无缝连笔 / 拉丁数字高清静态 / 工程扫描静态），自动持久化材质与图集子资产、净化默认材质，并提供**一键批量替换场景与预制体旧字体**工具（兼支持右键 `Assets -> Create -> ZMUIKit -> Commercial TMP Font Asset`）。 |
-| 6 | **`ZMUIKit -> 表情图集构建器 (Emoji Atlas Builder)`** | 一键打包自研 / 全量彩色 Emoji 图集，内置 **SFNT 表头预检拦截 `COLRv1 / OT-SVG`** 防止 Unity 崩溃，并自动执行**敏感地区旗帜区段（`U+1F1E6..U+1F1FF`）合规剔除**。 |
-| 7 | **`ZMUIKit -> 文字渐变 LUT 烘焙 (Text Gradient LUT Baker)`** | 零代码可视化编辑多色停靠点，一键烘焙 **`1×32` 文本渐变 LUT 贴图**与 TMP 材质预设供 `ZMText` 流光与立体字使用。 |
-| 8 | **`ZMUIKit -> 无损迁移向导 (Migration Wizard)`** | 存量工程一键无损升级向导：提供 Dry-Run 变更预览，直接原地替换 Prefab / Scene YAML 中的 **`m_Script` GUID**（原生 `TextMeshProUGUI / Image / RawImage / Button / TMP_InputField / Toggle / Dropdown` -> `ZM*`），**100% 保留原有 `fileID`、外部脚本引用与 `onClick` 持久化事件**。 |
+| 3 | **一站式 `ZM -> ZMUIKit -> 控制中心 (Control Center)` & 全局实时点击热区** | 顶部菜单极致精简为两大入口：**`ZM -> ZMUIKit -> 控制中心 (Control Center)`**（纯原生 UI Toolkit 科技蓝商业工作台，五大左侧页签同源管理交互与热区、全球化与混排、性能与规范巡检、资产烘焙中心、迁移与 AI 技能，内置 `AGENTS.md` 受管区块 + `.agents/skills` + `.claude/skills` 自动无损同步，与 `Project Settings -> ZMUIKit` 双向互通）与 **`ZM -> ZMUIKit -> 全局显示实时点击热区`**（兼支持真机 GM 单行代码 **`ZMUIKitSettings.ShowRaycastHitboxes = true`**）；独立 Sub-Canvas 1-DrawCall 翠绿线框实时标注含 `Raycast Padding` 的真实热区与冗余射线，关闭后 `0 组件 / 0 DrawCall / 0 GC`。 |
+| 4 | **控制中心 · `性能与规范巡检 (UI Profiler)` & 构建前自动审计** | 一站式 UI 性能抓鬼仪与质检中心（内嵌于控制中心，支持一键弹出独立窗）：<br />• **GPU Overdraw 热力图预览**；<br />• **UGUI 深度模拟精准合批分析**（直指断合批元凶）；<br />• **Raycast 冗余射线审计与一键清理**；<br />• **`ZMUIPrefabLinter` 美术规范一键巡检与批量修复**（查杀非标准缩放、Z 轴偏移、未绑定规范字体、贴图内存隐患）；<br />• **构建前自动审计**（构建时自动触发，亦可在巡检页签内一键手动导出 `Logs/ZMUIKit-BuildAudit.json` 检查动态字体与 Emoji 合规）。 |
+| 5 | **控制中心 · `资产烘焙中心 -> 字体资产烘焙 (Font Asset Baker)`** | 内置 **4 大商用预设 SDF 字体烘焙**（中文动态字库 / 阿语静态无缝连笔 / 拉丁数字高清静态 / 工程扫描静态），自动持久化材质与图集子资产、净化默认材质，并提供**一键批量替换场景与预制体旧字体**工具（兼支持右键 `Assets -> Create -> ZMUIKit -> Commercial TMP Font Asset`）。 |
+| 6 | **控制中心 · `资产烘焙中心 -> 表情图集构建器 (Emoji Atlas Builder)`** | 一键打包自研 / 全量彩色 Emoji 图集，内置 **SFNT 表头预检拦截 `COLRv1 / OT-SVG`** 防止 Unity 崩溃，并自动执行**敏感地区旗帜区段（`U+1F1E6..U+1F1FF`）合规剔除**。 |
+| 7 | **控制中心 · `资产烘焙中心 -> 文字渐变 LUT 烘焙 (Text Gradient LUT Baker)`** | 零代码可视化编辑多色停靠点，一键烘焙 **`1×32` 文本渐变 LUT 贴图**与 TMP 材质预设供 `ZMText` 流光与立体字使用。 |
+| 8 | **控制中心 · `迁移与 AI 技能 -> 无损迁移向导 (Migration Wizard)`** | 存量工程一键无损升级向导：提供 Dry-Run 变更预览，直接原地替换 Prefab / Scene YAML 中的 **`m_Script` GUID**（原生 `TextMeshProUGUI / Image / RawImage / Button / TMP_InputField / Toggle / Dropdown` -> `ZM*`），**100% 保留原有 `fileID`、外部脚本引用与 `onClick` 持久化事件**。 |
 | 9 | **`ZMUI v2.0` 原生协同 & 右键前缀规范化** | • 右键 **`GameObject -> ZMUIKit -> Add [ZM] Bind Prefix`** 批量规范节点前缀，零 `transform.Find` 强类型绑定脚本一键生成；<br />• 与 **`ZMUI v2.0`** 深度零耦合联动：提供 **`ZM.UI.UIKit` 可选扩展层**，在 **`ZMUI Control Center`**（原生内嵌 `ZMUIBindHelperWindow`）一键注入全套组件映射，按 **`Shift+G`** 自动生成分部类强类型字段与事件绑定，并在 **`Canvas.enabled = false` 全屏遮挡伪隐藏**时自动驱动 `ZMWindowVisibilityScope` 全组件休眠。 |
 
 > **热更与裁剪友好**：包内自带完整 [`Packages/com.zm.uikit/Runtime/link.xml`](Packages/com.zm.uikit/Runtime/link.xml)，针对 **IL2CPP** 与 **HybridCLR** 全量防裁剪保护。
@@ -203,31 +203,33 @@
 
 ### 一、安装方式
 
-#### 方式 1：Unity Package Manager — 纯净 `#upm` 分支（推荐）
+#### 方式 1：Unity Package Manager — Git URL（推荐，立即可用）
 打开 Unity：`Window` -> `Package Manager` -> 左上角 `+` -> `Add package from git URL...`，输入：
 
 ```text
-https://github.com/ZM-Game/ZMUIKit.git#upm
+https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit
 ```
 
-> 发布工作流（`.github/workflows/upm-release.yml`）可通过 `git subtree split --prefix=Packages/com.zm.uikit` 自动发布纯净 `upm` 分支与 `<tag>-upm` 标签，**0 字节文档截图冗余、0 DLL、100% `.meta` 对齐**。
+> - 仅拉取纯净 `Packages/com.zm.uikit/` 子路径，**0 字节 Demo / 文档截图冗余、0 第三方 DLL、100% `.meta` 对齐**；
+> - 导入或升级后会自动将 AI 编程规范无损同步至工程根目录 `AGENTS.md`（受管区块 `<!-- ZMUIKIT-AI-RULES -->`）与 `.agents/skills/zmuikit/`、`.claude/skills/zmuikit/`，可在顶部菜单 **`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能`** 随时管理、关闭自动同步或无损移除。
 
-#### 方式 2：主仓库子路径（锁定指定版本 Tag）
-```text
-https://github.com/ZM-Game/ZMUIKit.git?path=/Packages/com.zm.uikit#v1.1.0
+#### 方式 2：`Packages/manifest.json` 直接配置（含可选 `ZMUI v2.0` 生态联动）
+```json
+{
+  "dependencies": {
+    "com.zm.uikit": "https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit",
+    "com.zm.ui": "https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0"
+  }
+}
 ```
+> 若仅独立使用 `ZMUIKit`，保留 `"com.zm.uikit"` 一行即可，**零框架绑定**。
 
 #### 方式 3：本地 Package Manager（克隆本仓库或子模块开发）
 1. 克隆仓库到本地后，打开 `Window` -> `Package Manager` -> `+` -> `Add package from disk...`；
 2. 选择本仓库下的 `Packages/com.zm.uikit/package.json` 即可秒级挂载。
 
-#### 方式 4：OpenUPM CLI
-```bash
-openupm add com.zm.uikit
-```
-
 #### 体验内置三页签交互式 Demo
-直接用 Unity `2021.3+ / 2022.3 LTS / Unity 6` 打开本仓库工程，在顶部菜单点击 **`ZMUIKit -> Open Interactive Demo Scene`**（或打开 `Assets/ZMUIKitDemo/ZMUIKitDemo.unity`）并按下 **`▶ Play`**，即可一站式交互体验 **核心底座 (v1.0)**、**商业进阶 (v2.0)** 与 **全场景扩展 (v3.0)** 三大页签全部能力。
+直接用 Unity `2021.3+ / 2022.3 LTS / Unity 6` 打开本仓库工程，在顶部菜单点击 **`ZM -> ZMUIKit -> Demo 开发工具 -> 打开交互示例场景`**（或打开 `Assets/ZMUIKitDemo/ZMUIKitDemo.unity`）并按下 **`▶ Play`**，即可一站式交互体验 **核心底座 (v1.0)**、**商业进阶 (v2.0)** 与 **全场景扩展 (v3.0)** 三大页签全部能力。
 
 ---
 
@@ -275,7 +277,7 @@ ZMUIKitSettings.ShowRaycastHitboxes = true;
 <a id="zmui-v2-synergy"></a>
 
 #### 5. `ZMUI v2.0` 原厂零耦合联动
-- 在 **`ZMUI Control Center`** 点击 **`+ 一键注入 ZMUIKit 映射`**（配合可选 **`ZM.UI.UIKit`** 扩展层或 `Window -> ZMUIKit -> ZMUI Binding Helper` 规范 `[ZMButton]` / `[ZMText]` / `[ZMDropdown]` 节点前缀），按 **`Shift+G`** 即可自动生成零 `transform.Find`、零反射的强类型分部类与事件绑定：
+- 在 **`ZMUI -> Control Center`** 点击 **`+ 一键注入 ZMUIKit 映射`**（配合可选 **`ZM.UI.UIKit`** 扩展层及 Hierarchy 右键 **`GameObject -> ZMUIKit -> Add [ZM] Bind Prefix`** 规范 `[ZMButton]` / `[ZMText]` / `[ZMDropdown]` 节点前缀；`ZMUI` UPM 地址：`https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0`），按 **`Shift+G`** 即可自动生成零 `transform.Find`、零反射的强类型分部类与事件绑定：
 ```csharp
 using ZM.UIKit.SPI;
 

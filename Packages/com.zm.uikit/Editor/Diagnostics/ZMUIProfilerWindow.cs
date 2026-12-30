@@ -31,19 +31,13 @@ namespace ZM.UIKit.Editor
         private static readonly List<ZMCanvasAnalysisReport> s_SceneOverdrawReports = new List<ZMCanvasAnalysisReport>(8);
         private static readonly Vector3[] s_Corners = new Vector3[4];
 
+        private readonly ZMUIProfilerWorkbench m_Workbench = new ZMUIProfilerWorkbench();
         private int m_SelectedTab;
         private readonly string[] m_Tabs = { "Raycast Auditor", "Batch & Overdraw Analyzer", "美术规范巡检 & 一键修复" };
-        private readonly List<ZMRaycastAuditEntry> m_AuditEntries = new List<ZMRaycastAuditEntry>(128);
-        private readonly List<ZMCanvasAnalysisReport> m_CanvasReports = new List<ZMCanvasAnalysisReport>(8);
-        private readonly List<ZMLintIssue> m_LintIssues = new List<ZMLintIssue>(64);
-        private string m_LintFolderPath = "Assets";
-        private TMP_FontAsset m_LintTargetFont;
-        private string m_LastPreBuildAuditSummary;
-        private Vector2 m_ScrollPos;
+        private static int s_SceneGuiRefCount;
 
         public static bool IsOverdrawPreviewEnabled => s_OverdrawPreviewEnabled;
 
-        [MenuItem("ZMUIKit/UI 性能与规范巡检 (UI Profiler)", false, 40)]
         public static void OpenWindow()
         {
             ZMUIProfilerWindow win = GetWindow<ZMUIProfilerWindow>("ZMUIProfiler");
@@ -51,26 +45,47 @@ namespace ZM.UIKit.Editor
             win.Show();
         }
 
+        internal static void RegisterSceneGuiConsumer()
+        {
+            if (s_SceneGuiRefCount == 0)
+            {
+                SceneView.duringSceneGui -= OnSceneGUI;
+                SceneView.duringSceneGui += OnSceneGUI;
+                EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+                EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+                AssemblyReloadEvents.beforeAssemblyReload -= OnBeforeAssemblyReload;
+                AssemblyReloadEvents.beforeAssemblyReload += OnBeforeAssemblyReload;
+                EditorSceneManager.sceneClosing -= OnSceneClosing;
+                EditorSceneManager.sceneClosing += OnSceneClosing;
+            }
+            s_SceneGuiRefCount++;
+        }
+
+        internal static void UnregisterSceneGuiConsumer()
+        {
+            s_SceneGuiRefCount = Mathf.Max(0, s_SceneGuiRefCount - 1);
+            if (s_SceneGuiRefCount == 0)
+            {
+                SceneView.duringSceneGui -= OnSceneGUI;
+                EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+                AssemblyReloadEvents.beforeAssemblyReload -= OnBeforeAssemblyReload;
+                EditorSceneManager.sceneClosing -= OnSceneClosing;
+                SetOverdrawHeatmapPreview(false);
+            }
+        }
+
         private void OnEnable()
         {
-            SceneView.duringSceneGui -= OnSceneGUI;
-            SceneView.duringSceneGui += OnSceneGUI;
-            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
-            EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
-            AssemblyReloadEvents.beforeAssemblyReload -= OnBeforeAssemblyReload;
-            AssemblyReloadEvents.beforeAssemblyReload += OnBeforeAssemblyReload;
-            EditorSceneManager.sceneClosing -= OnSceneClosing;
-            EditorSceneManager.sceneClosing += OnSceneClosing;
-            RefreshAuditData();
+            RegisterSceneGuiConsumer();
+            m_Workbench.OnDataChanged -= Repaint;
+            m_Workbench.OnDataChanged += Repaint;
+            m_Workbench.RefreshAuditData();
         }
 
         private void OnDisable()
         {
-            SceneView.duringSceneGui -= OnSceneGUI;
-            EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
-            AssemblyReloadEvents.beforeAssemblyReload -= OnBeforeAssemblyReload;
-            EditorSceneManager.sceneClosing -= OnSceneClosing;
-            SetOverdrawHeatmapPreview(false);
+            m_Workbench.OnDataChanged -= Repaint;
+            UnregisterSceneGuiConsumer();
         }
 
         private static void OnPlayModeStateChanged(PlayModeStateChange state)
@@ -214,22 +229,271 @@ namespace ZM.UIKit.Editor
         {
             m_SelectedTab = GUILayout.Toolbar(m_SelectedTab, m_Tabs, GUILayout.Height(26f));
             EditorGUILayout.Space(6f);
+            m_Workbench.DrawSubTab(m_SelectedTab, useInternalScrollView: true);
+        }
 
-            if (m_SelectedTab == 0)
+        internal static void DrawOverdrawLegend()
+        {
+            EditorGUILayout.Space(4f);
+            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
             {
-                DrawRaycastTab();
-            }
-            else if (m_SelectedTab == 1)
-            {
-                DrawBatchAndOverdrawTab();
-            }
-            else
-            {
-                DrawPrefabLinterTab();
+                EditorGUILayout.LabelField("Overdraw 图例:", EditorStyles.miniBoldLabel, GUILayout.Width(96f));
+                DrawLegendBadge(s_TierSafeColor, "1~2 层 · 安全 (蓝绿)");
+                DrawLegendBadge(s_TierWarnColor, "3~4 层 · 警告 (橙黄)");
+                DrawLegendBadge(s_TierCriticalColor, "5+ 层 · 高危 (亮红)");
             }
         }
 
-        private void DrawRaycastTab()
+        private static void DrawLegendBadge(Color swatchColor, string text)
+        {
+            Rect swatchRect = GUILayoutUtility.GetRect(14f, 14f, GUILayout.Width(14f), GUILayout.Height(14f));
+            swatchRect.y += 2f;
+            EditorGUI.DrawRect(swatchRect, swatchColor);
+            EditorGUILayout.LabelField(text, EditorStyles.miniLabel, GUILayout.MinWidth(115f));
+        }
+
+        public static Color ClassifyOverdrawTierColor(int layerCount, out string tierLabel)
+        {
+            if (layerCount >= 5)
+            {
+                tierLabel = "高危";
+                return s_TierCriticalColor;
+            }
+            if (layerCount >= 3)
+            {
+                tierLabel = "警告";
+                return s_TierWarnColor;
+            }
+            tierLabel = "安全";
+            return s_TierSafeColor;
+        }
+
+        private static void OnSceneGUI(SceneView sceneView)
+        {
+            Color prevColor = Handles.color;
+
+            if (s_OverdrawPreviewEnabled)
+            {
+                for (int r = 0; r < s_SceneOverdrawReports.Count; r++)
+                {
+                    ZMCanvasAnalysisReport report = s_SceneOverdrawReports[r];
+                    if (report == null) continue;
+
+                    for (int h = 0; h < report.OverdrawHotspots.Count; h++)
+                    {
+                        ZMOverdrawHotspot hot = report.OverdrawHotspots[h];
+                        if (hot.Graphic == null) continue;
+
+                        int totalLayers = hot.OverlapCount + 1;
+                        hot.Graphic.rectTransform.GetWorldCorners(s_Corners);
+                        Handles.color = ClassifyOverdrawTierColor(totalLayers, out _);
+                        Handles.DrawAAPolyLine(totalLayers >= 5 ? 3f : 1.75f,
+                            s_Corners[0], s_Corners[1], s_Corners[2], s_Corners[3], s_Corners[0]);
+                    }
+                }
+
+                Handles.BeginGUI();
+                GUILayout.BeginArea(new Rect(14f, 14f, 320f, 76f), EditorStyles.helpBox);
+                GUILayout.Label("ZMUIProfiler · GPU Overdraw Heatmap (Active)", EditorStyles.boldLabel);
+                GUILayout.Label("1~2 层: 安全 (蓝绿) | 3~4 层: 警告 (橙黄) | 5+ 层: 高危 (亮红)", EditorStyles.miniLabel);
+                if (GUILayout.Button("退出热力图预览", GUILayout.Height(20f)))
+                {
+                    SetOverdrawHeatmapPreview(false);
+                }
+                GUILayout.EndArea();
+                Handles.EndGUI();
+            }
+
+            Handles.color = prevColor;
+        }
+    }
+
+    /// <summary>
+    /// Shared diagnostic &amp; fix workbench reused 100% by both <see cref="ZMUIProfilerWindow"/>
+    /// and the embedded Profiler tab inside <see cref="ZMUIKitWindow"/> (zero duplicated logic).
+    /// </summary>
+    internal sealed class ZMUIProfilerWorkbench
+    {
+        private readonly List<ZMRaycastAuditEntry> m_AuditEntries = new List<ZMRaycastAuditEntry>(128);
+        private readonly List<ZMCanvasAnalysisReport> m_CanvasReports = new List<ZMCanvasAnalysisReport>(8);
+        private readonly List<ZMLintIssue> m_LintIssues = new List<ZMLintIssue>(64);
+        private string m_LintFolderPath = "Assets";
+        private TMP_FontAsset m_LintTargetFont;
+        private string m_LastPreBuildAuditSummary;
+        private Vector2 m_ScrollPos;
+
+        public event System.Action OnDataChanged;
+
+        public IReadOnlyList<ZMRaycastAuditEntry> AuditEntries => m_AuditEntries;
+        public IReadOnlyList<ZMCanvasAnalysisReport> CanvasReports => m_CanvasReports;
+        public IReadOnlyList<ZMLintIssue> LintIssues => m_LintIssues;
+        public string LintFolderPath
+        {
+            get => m_LintFolderPath;
+            set => m_LintFolderPath = string.IsNullOrEmpty(value) ? "Assets" : value;
+        }
+        public TMP_FontAsset LintTargetFont
+        {
+            get => m_LintTargetFont;
+            set => m_LintTargetFont = value;
+        }
+
+        public int TotalRaycastCount => m_AuditEntries.Count;
+        public int ValidRaycastCount { get; private set; }
+        public int RedundantRaycastCount { get; private set; }
+        public int CanvasCount => m_CanvasReports.Count;
+        public int TotalEstimatedBatches { get; private set; }
+        public int TotalBatchBreaks { get; private set; }
+        public int LintIssueCount => m_LintIssues.Count;
+        public string LastPreBuildAuditSummary => m_LastPreBuildAuditSummary;
+
+        public void FixSingleRaycastTarget(Graphic graphic)
+        {
+            if (graphic == null) return;
+            Undo.RecordObject(graphic, "Disable Redundant RaycastTarget");
+            graphic.raycastTarget = false;
+            EditorUtility.SetDirty(graphic);
+            RefreshAuditData();
+            SceneView.RepaintAll();
+        }
+
+        public int ScanLintActiveScene()
+        {
+            m_LintIssues.Clear();
+            m_LintIssues.AddRange(ZMUIPrefabLinter.ScanActiveScene(m_LintTargetFont));
+            OnDataChanged?.Invoke();
+            return m_LintIssues.Count;
+        }
+
+        public int ScanLintFolder(string folderPath = null)
+        {
+            if (!string.IsNullOrEmpty(folderPath))
+            {
+                m_LintFolderPath = folderPath;
+            }
+            m_LintIssues.Clear();
+            m_LintIssues.AddRange(ZMUIPrefabLinter.ScanPrefabsInFolder(m_LintFolderPath, m_LintTargetFont));
+            OnDataChanged?.Invoke();
+            return m_LintIssues.Count;
+        }
+
+        public int FixAllLintIssues()
+        {
+            int count = ZMUIPrefabLinter.FixAllIssues(m_LintIssues, m_LintTargetFont);
+            Debug.Log($"[ZMUIPrefabLinter] 一键批量修复完成：共修复 {count} 项美术规范隐患。");
+            m_LintIssues.Clear();
+            m_LintIssues.AddRange(ZMUIPrefabLinter.ScanActiveScene(m_LintTargetFont));
+            OnDataChanged?.Invoke();
+            return count;
+        }
+
+        public bool FixLintIssueAt(int index)
+        {
+            if (index < 0 || index >= m_LintIssues.Count) return false;
+            if (ZMUIPrefabLinter.FixIssue(m_LintIssues[index], m_LintTargetFont))
+            {
+                m_LintIssues.RemoveAt(index);
+                OnDataChanged?.Invoke();
+                return true;
+            }
+            return false;
+        }
+
+        public void RefreshAuditData()
+        {
+            ZMUIRaycastAnalyzer.ScanGraphics(m_AuditEntries);
+            m_AuditEntries.Sort((a, b) => b.Status.CompareTo(a.Status));
+
+            int valid = 0;
+            int redundant = 0;
+            for (int i = 0; i < m_AuditEntries.Count; i++)
+            {
+                if (m_AuditEntries[i].Status == ZMRaycastStatus.RedundantWarning) redundant++;
+                else if (m_AuditEntries[i].Status == ZMRaycastStatus.ValidInteractive) valid++;
+            }
+            ValidRaycastCount = valid;
+            RedundantRaycastCount = redundant;
+
+            RefreshCanvasReports(notify: false);
+            OnDataChanged?.Invoke();
+        }
+
+        public void RefreshCanvasReports(bool notify = true)
+        {
+            m_CanvasReports.Clear();
+            int totalBatches = 0;
+            int totalBreaks = 0;
+            Canvas[] canvases = Object.FindObjectsOfType<Canvas>();
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                if (canvases[i] != null && canvases[i].isActiveAndEnabled)
+                {
+                    ZMCanvasAnalysisReport report = ZMCanvasBatchAnalyzer.AnalyzeCanvas(canvases[i]);
+                    m_CanvasReports.Add(report);
+                    totalBatches += report.EstimatedBatchCount;
+                    totalBreaks += report.BatchBreaks.Count;
+                }
+            }
+
+            TotalEstimatedBatches = totalBatches;
+            TotalBatchBreaks = totalBreaks;
+            if (notify) OnDataChanged?.Invoke();
+        }
+
+        public string RunPreBuildAuditJson()
+        {
+            ZMBuildAuditReport audit = ZMTmpBuildPreprocessor.RunBuildAudit(
+                clearDynamicFonts: false,
+                writeJsonReport: true,
+                customOutputPath: null);
+            m_LastPreBuildAuditSummary =
+                $"打包前规范审计已导出 {ZMTmpBuildPreprocessor.DefaultAuditReportRelativePath}：动态字体缓存 {audit.dynamicFontAssetsWithCache} · " +
+                $"ZMText {audit.totalZMTextCount}（缺失本地化 Key {audit.missingLocalizationKeyCount}）· " +
+                $"Emoji 合规 {(audit.emojiLiteFlagCompliancePassed ? "PASS" : "FAIL")}（未过滤 {audit.unfilteredEmojiTextCount}）· " +
+                $"冗余射线 {audit.redundantRaycastTargetCount}/{audit.activeRaycastTargetCount}";
+            Debug.Log("[ZMUIKit] " + m_LastPreBuildAuditSummary);
+            OnDataChanged?.Invoke();
+            return m_LastPreBuildAuditSummary;
+        }
+
+        public int DisableAllRedundantRaycastTargets()
+        {
+            int fixedCount = 0;
+            for (int i = 0; i < m_AuditEntries.Count; i++)
+            {
+                ZMRaycastAuditEntry entry = m_AuditEntries[i];
+                if (entry.Status == ZMRaycastStatus.RedundantWarning && entry.Graphic != null)
+                {
+                    Undo.RecordObject(entry.Graphic, "Disable Redundant RaycastTargets");
+                    entry.Graphic.raycastTarget = false;
+                    EditorUtility.SetDirty(entry.Graphic);
+                    fixedCount++;
+                }
+            }
+
+            Debug.Log($"[ZMUIProfiler] Disabled {fixedCount} redundant RaycastTarget(s).");
+            RefreshAuditData();
+            SceneView.RepaintAll();
+            return fixedCount;
+        }
+
+        public void DrawSubTab(int subTabIndex, bool useInternalScrollView)
+        {
+            if (subTabIndex == 0)
+            {
+                DrawRaycastTab(useInternalScrollView);
+            }
+            else if (subTabIndex == 1)
+            {
+                DrawBatchAndOverdrawTab(useInternalScrollView);
+            }
+            else
+            {
+                DrawPrefabLinterTab(useInternalScrollView);
+            }
+        }
+
+        public void DrawRaycastTab(bool useInternalScrollView)
         {
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -243,6 +507,7 @@ namespace ZM.UIKit.Editor
                 if (nextOverlay != currentOverlay)
                 {
                     ZMUIKitSettingsEditor.SetShowRaycastHitboxes(nextOverlay);
+                    OnDataChanged?.Invoke();
                 }
 
                 if (GUILayout.Button("Rescan Scene", GUILayout.Width(110f), GUILayout.Height(28f)))
@@ -251,29 +516,24 @@ namespace ZM.UIKit.Editor
                 }
             }
 
-            int redundantCount = 0;
-            int validCount = 0;
-            for (int i = 0; i < m_AuditEntries.Count; i++)
-            {
-                if (m_AuditEntries[i].Status == ZMRaycastStatus.RedundantWarning) redundantCount++;
-                else if (m_AuditEntries[i].Status == ZMRaycastStatus.ValidInteractive) validCount++;
-            }
-
             EditorGUILayout.Space(4f);
             EditorGUILayout.HelpBox(
-                $"Active RaycastTargets: {m_AuditEntries.Count}  |  Valid Interactive (Green): {validCount}  |  Redundant Warnings (Red): {redundantCount}",
-                redundantCount > 0 ? MessageType.Warning : MessageType.Info);
+                $"Active RaycastTargets: {m_AuditEntries.Count}  |  Valid Interactive (Green): {ValidRaycastCount}  |  Redundant Warnings (Red): {RedundantRaycastCount}",
+                RedundantRaycastCount > 0 ? MessageType.Warning : MessageType.Info);
 
-            using (new EditorGUI.DisabledScope(redundantCount == 0))
+            using (new EditorGUI.DisabledScope(RedundantRaycastCount == 0))
             {
-                if (GUILayout.Button($"Disable All {redundantCount} Redundant RaycastTarget(s)", GUILayout.Height(28f)))
+                if (GUILayout.Button($"Disable All {RedundantRaycastCount} Redundant RaycastTarget(s)", GUILayout.Height(28f)))
                 {
                     DisableAllRedundantRaycastTargets();
                 }
             }
 
             EditorGUILayout.Space(6f);
-            m_ScrollPos = EditorGUILayout.BeginScrollView(m_ScrollPos);
+            if (useInternalScrollView)
+            {
+                m_ScrollPos = EditorGUILayout.BeginScrollView(m_ScrollPos);
+            }
 
             for (int i = 0; i < m_AuditEntries.Count; i++)
             {
@@ -309,42 +569,50 @@ namespace ZM.UIKit.Editor
                 }
             }
 
-            EditorGUILayout.EndScrollView();
+            if (useInternalScrollView)
+            {
+                EditorGUILayout.EndScrollView();
+            }
         }
 
-        private void DrawBatchAndOverdrawTab()
+        public void DrawBatchAndOverdrawTab(bool useInternalScrollView)
         {
             using (new EditorGUILayout.HorizontalScope())
             {
+                bool previewOn = ZMUIProfilerWindow.IsOverdrawPreviewEnabled;
                 Color prevBg = GUI.backgroundColor;
-                GUI.backgroundColor = s_OverdrawPreviewEnabled ? new Color(1f, 0.55f, 0.35f) : prevBg;
+                GUI.backgroundColor = previewOn ? new Color(1f, 0.55f, 0.35f) : prevBg;
                 bool nextHeatmap = GUILayout.Toggle(
-                    s_OverdrawPreviewEnabled,
-                    s_OverdrawPreviewEnabled ? "GPU Overdraw Heatmap: ON (点击关闭并还原材质)" : "GPU Overdraw Heatmap: OFF (一键热力图预览)",
+                    previewOn,
+                    previewOn ? "GPU Overdraw Heatmap: ON (点击关闭并还原材质)" : "GPU Overdraw Heatmap: OFF (一键热力图预览)",
                     "Button",
                     GUILayout.Height(30f));
                 GUI.backgroundColor = prevBg;
 
-                if (nextHeatmap != s_OverdrawPreviewEnabled)
+                if (nextHeatmap != previewOn)
                 {
-                    SetOverdrawHeatmapPreview(nextHeatmap);
+                    ZMUIProfilerWindow.SetOverdrawHeatmapPreview(nextHeatmap);
+                    OnDataChanged?.Invoke();
                 }
 
                 if (GUILayout.Button("Re-Analyze Canvases", GUILayout.Width(150f), GUILayout.Height(30f)))
                 {
                     RefreshCanvasReports();
-                    if (s_OverdrawPreviewEnabled)
+                    if (ZMUIProfilerWindow.IsOverdrawPreviewEnabled)
                     {
-                        SetOverdrawHeatmapPreview(false);
-                        SetOverdrawHeatmapPreview(true);
+                        ZMUIProfilerWindow.SetOverdrawHeatmapPreview(false);
+                        ZMUIProfilerWindow.SetOverdrawHeatmapPreview(true);
                     }
                 }
             }
 
-            DrawOverdrawLegend();
+            ZMUIProfilerWindow.DrawOverdrawLegend();
 
             EditorGUILayout.Space(6f);
-            m_ScrollPos = EditorGUILayout.BeginScrollView(m_ScrollPos);
+            if (useInternalScrollView)
+            {
+                m_ScrollPos = EditorGUILayout.BeginScrollView(m_ScrollPos);
+            }
 
             for (int c = 0; c < m_CanvasReports.Count; c++)
             {
@@ -391,7 +659,7 @@ namespace ZM.UIKit.Editor
                         if (hot.Graphic == null || hot.OverlapCount <= 0) continue;
 
                         int totalLayers = hot.OverlapCount + 1;
-                        Color tierColor = ClassifyOverdrawTierColor(totalLayers, out string tierTag);
+                        Color tierColor = ZMUIProfilerWindow.ClassifyOverdrawTierColor(totalLayers, out string tierTag);
 
                         using (new EditorGUILayout.HorizontalScope())
                         {
@@ -417,10 +685,13 @@ namespace ZM.UIKit.Editor
                 EditorGUILayout.Space(4f);
             }
 
-            EditorGUILayout.EndScrollView();
+            if (useInternalScrollView)
+            {
+                EditorGUILayout.EndScrollView();
+            }
         }
 
-        private void DrawPrefabLinterTab()
+        public void DrawPrefabLinterTab(bool useInternalScrollView)
         {
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
@@ -440,26 +711,19 @@ namespace ZM.UIKit.Editor
                     {
                         m_LintIssues.Clear();
                         m_LintIssues.AddRange(ZMUIPrefabLinter.ScanActiveScene(m_LintTargetFont));
+                        OnDataChanged?.Invoke();
                     }
 
                     if (GUILayout.Button("扫描目录 UI Prefab", GUILayout.Height(26f)))
                     {
                         m_LintIssues.Clear();
                         m_LintIssues.AddRange(ZMUIPrefabLinter.ScanPrefabsInFolder(m_LintFolderPath, m_LintTargetFont));
+                        OnDataChanged?.Invoke();
                     }
 
                     if (GUILayout.Button("运行打包前规范审计 (JSON)", GUILayout.Height(26f)))
                     {
-                        ZMBuildAuditReport audit = ZMTmpBuildPreprocessor.RunBuildAudit(
-                            clearDynamicFonts: false,
-                            writeJsonReport: true,
-                            customOutputPath: null);
-                        m_LastPreBuildAuditSummary =
-                            $"打包前规范审计已导出 {ZMTmpBuildPreprocessor.DefaultAuditReportRelativePath}：动态字体缓存 {audit.dynamicFontAssetsWithCache} · " +
-                            $"ZMText {audit.totalZMTextCount}（缺失本地化 Key {audit.missingLocalizationKeyCount}）· " +
-                            $"Emoji 合规 {(audit.emojiLiteFlagCompliancePassed ? "PASS" : "FAIL")}（未过滤 {audit.unfilteredEmojiTextCount}）· " +
-                            $"冗余射线 {audit.redundantRaycastTargetCount}/{audit.activeRaycastTargetCount}";
-                        Debug.Log("[ZMUIKit] " + m_LastPreBuildAuditSummary);
+                        RunPreBuildAuditJson();
                     }
 
                     using (new EditorGUI.DisabledScope(m_LintIssues.Count == 0))
@@ -470,6 +734,7 @@ namespace ZM.UIKit.Editor
                             Debug.Log($"[ZMUIPrefabLinter] 一键批量修复完成：共修复 {count} 项美术规范隐患。");
                             m_LintIssues.Clear();
                             m_LintIssues.AddRange(ZMUIPrefabLinter.ScanActiveScene(m_LintTargetFont));
+                            OnDataChanged?.Invoke();
                         }
                     }
                 }
@@ -488,7 +753,10 @@ namespace ZM.UIKit.Editor
                     : $"共检出 {m_LintIssues.Count} 项 UI 美术规范隐患，可逐条定位或一键批量自动修复（支持 Undo）。",
                 m_LintIssues.Count > 0 ? MessageType.Warning : MessageType.Info);
 
-            m_ScrollPos = EditorGUILayout.BeginScrollView(m_ScrollPos);
+            if (useInternalScrollView)
+            {
+                m_ScrollPos = EditorGUILayout.BeginScrollView(m_ScrollPos);
+            }
             for (int i = 0; i < m_LintIssues.Count; i++)
             {
                 ZMLintIssue issue = m_LintIssues[i];
@@ -528,6 +796,7 @@ namespace ZM.UIKit.Editor
                             if (ZMUIPrefabLinter.FixIssue(issue, m_LintTargetFont))
                             {
                                 m_LintIssues.RemoveAt(i);
+                                OnDataChanged?.Invoke();
                                 GUIUtility.ExitGUI();
                                 return;
                             }
@@ -535,123 +804,10 @@ namespace ZM.UIKit.Editor
                     }
                 }
             }
-            EditorGUILayout.EndScrollView();
-        }
-
-        private static void DrawOverdrawLegend()
-        {
-            EditorGUILayout.Space(4f);
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+            if (useInternalScrollView)
             {
-                EditorGUILayout.LabelField("Overdraw 图例:", EditorStyles.miniBoldLabel, GUILayout.Width(96f));
-                DrawLegendBadge(s_TierSafeColor, "1~2 层 · 安全 (蓝绿)");
-                DrawLegendBadge(s_TierWarnColor, "3~4 层 · 警告 (橙黄)");
-                DrawLegendBadge(s_TierCriticalColor, "5+ 层 · 高危 (亮红)");
+                EditorGUILayout.EndScrollView();
             }
-        }
-
-        private static void DrawLegendBadge(Color swatchColor, string text)
-        {
-            Rect swatchRect = GUILayoutUtility.GetRect(14f, 14f, GUILayout.Width(14f), GUILayout.Height(14f));
-            swatchRect.y += 2f;
-            EditorGUI.DrawRect(swatchRect, swatchColor);
-            EditorGUILayout.LabelField(text, EditorStyles.miniLabel, GUILayout.MinWidth(115f));
-        }
-
-        public static Color ClassifyOverdrawTierColor(int layerCount, out string tierLabel)
-        {
-            if (layerCount >= 5)
-            {
-                tierLabel = "高危";
-                return s_TierCriticalColor;
-            }
-            if (layerCount >= 3)
-            {
-                tierLabel = "警告";
-                return s_TierWarnColor;
-            }
-            tierLabel = "安全";
-            return s_TierSafeColor;
-        }
-
-        private void RefreshAuditData()
-        {
-            ZMUIRaycastAnalyzer.ScanGraphics(m_AuditEntries);
-            m_AuditEntries.Sort((a, b) => b.Status.CompareTo(a.Status));
-            RefreshCanvasReports();
-            Repaint();
-        }
-
-        private void RefreshCanvasReports()
-        {
-            m_CanvasReports.Clear();
-            Canvas[] canvases = FindObjectsOfType<Canvas>();
-            for (int i = 0; i < canvases.Length; i++)
-            {
-                if (canvases[i] != null && canvases[i].isActiveAndEnabled)
-                {
-                    m_CanvasReports.Add(ZMCanvasBatchAnalyzer.AnalyzeCanvas(canvases[i]));
-                }
-            }
-        }
-
-        private void DisableAllRedundantRaycastTargets()
-        {
-            int fixedCount = 0;
-            for (int i = 0; i < m_AuditEntries.Count; i++)
-            {
-                ZMRaycastAuditEntry entry = m_AuditEntries[i];
-                if (entry.Status == ZMRaycastStatus.RedundantWarning && entry.Graphic != null)
-                {
-                    Undo.RecordObject(entry.Graphic, "Disable Redundant RaycastTargets");
-                    entry.Graphic.raycastTarget = false;
-                    EditorUtility.SetDirty(entry.Graphic);
-                    fixedCount++;
-                }
-            }
-
-            Debug.Log($"[ZMUIProfiler] Disabled {fixedCount} redundant RaycastTarget(s).");
-            RefreshAuditData();
-            SceneView.RepaintAll();
-        }
-
-        private static void OnSceneGUI(SceneView sceneView)
-        {
-            Color prevColor = Handles.color;
-
-            if (s_OverdrawPreviewEnabled)
-            {
-                for (int r = 0; r < s_SceneOverdrawReports.Count; r++)
-                {
-                    ZMCanvasAnalysisReport report = s_SceneOverdrawReports[r];
-                    if (report == null) continue;
-
-                    for (int h = 0; h < report.OverdrawHotspots.Count; h++)
-                    {
-                        ZMOverdrawHotspot hot = report.OverdrawHotspots[h];
-                        if (hot.Graphic == null) continue;
-
-                        int totalLayers = hot.OverlapCount + 1;
-                        hot.Graphic.rectTransform.GetWorldCorners(s_Corners);
-                        Handles.color = ClassifyOverdrawTierColor(totalLayers, out _);
-                        Handles.DrawAAPolyLine(totalLayers >= 5 ? 3f : 1.75f,
-                            s_Corners[0], s_Corners[1], s_Corners[2], s_Corners[3], s_Corners[0]);
-                    }
-                }
-
-                Handles.BeginGUI();
-                GUILayout.BeginArea(new Rect(14f, 14f, 320f, 76f), EditorStyles.helpBox);
-                GUILayout.Label("ZMUIProfiler · GPU Overdraw Heatmap (Active)", EditorStyles.boldLabel);
-                GUILayout.Label("1~2 层: 安全 (蓝绿) | 3~4 层: 警告 (橙黄) | 5+ 层: 高危 (亮红)", EditorStyles.miniLabel);
-                if (GUILayout.Button("退出热力图预览", GUILayout.Height(20f)))
-                {
-                    SetOverdrawHeatmapPreview(false);
-                }
-                GUILayout.EndArea();
-                Handles.EndGUI();
-            }
-
-            Handles.color = prevColor;
         }
     }
 }

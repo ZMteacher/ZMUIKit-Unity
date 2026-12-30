@@ -18,7 +18,7 @@ namespace ZM.UIKit.Demo.Editor
         public const string TmpOuter2PassDefaultMatAssetPath = "Packages/com.zm.uikit/Resources/Materials/ZMTMP_SDF_Outer2Pass_Default.mat";
         public const string DefaultApkOutputPath = "Builds/ZMUIKitDemo.apk";
 
-        [MenuItem("ZMUIKit/Demo 开发工具/构建 Android Demo APK (IL2CPP ARM64)", false, 220)]
+        [MenuItem("ZM/ZMUIKit/Demo 开发工具/构建 Android Demo APK (IL2CPP ARM64)", false, 220)]
         public static void BuildAndroidDemoFromMenu()
         {
             BuildAndroidApkInternal(DefaultApkOutputPath);

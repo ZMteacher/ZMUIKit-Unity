@@ -4,7 +4,8 @@
 
 ## Step 1：一键注入 ZMUIKit 组件映射
 
-- 编辑器操作：打开 **ZMUI Control Center** (`Window -> ZMUI -> Control Center`) -> **代码生成** 页签 -> 点击 **`+ 一键注入 ZMUIKit 映射`**；或在 `Window -> ZMUIKit -> ZMUI Binding Helper` 点击 **`一键注入 ZMUI v2.0 组件映射`**。
+- 编辑器操作：打开 **ZMUI Control Center** (`ZMUI -> Control Center`) -> **代码生成** 页签 -> 点击 **`+ 一键注入 ZMUIKit 映射`**（同时原生内嵌 `ZMUIBindHelperWindow`；Hierarchy 右键 `GameObject -> ZMUIKit -> Add [ZM] Bind Prefix` 可批量加前缀）；ZMUIKit 控制中心入口位于 **`ZM -> ZMUIKit -> 控制中心 (Control Center)`**。
+- UPM 安装地址：`com.zm.uikit` = `https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit`；`com.zm.ui` = `https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0`。
 - 代码/CLI 操作：`UIEditorSettings.instance.InjectUIKitMappings()`（幂等注入 17 类标准映射：`ZMText`, `ZMImage`, `ZMRawImage`, `ZMButton`, `ZMEmojiButton`, `ZMToggle`, `ZMTabGroup`, `ZMInput`, `ZMDropdown`, `ZMProgressBar`, `ZMLoopScrollView`, `ZMMarquee`, `ZMPolygonImage`, `ZMRedDot`, `ZMGuideMask`, `ZMSafeArea`, `ZMEmptyRaycast`）。
 
 ## Step 2：规范化 Prefab 节点命名（`[ZM*]` 前缀）

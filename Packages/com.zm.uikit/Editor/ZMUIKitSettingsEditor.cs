@@ -27,7 +27,7 @@ namespace ZM.UIKit.Editor
 
     /// <summary>
     /// Global Editor configuration controller for <see cref="ZMUIKitSettings"/>:
-    /// - Top menu bar entry <c>ZMUIKit</c> (Settings..., Real-time Hitbox toggle);
+    /// - Top menu bar entry <c>ZM/ZMUIKit</c> (Control Center, Real-time Hitbox toggle);
     /// - <c>Project Settings -&gt; ZMUIKit</c> (<see cref="SettingsProvider"/>) Scheme A panel (with built-in Locate Asset button);
     /// - Safe Undo-aware batch synchronization of Interaction Defaults preserving asymmetric custom hitboxes;
     /// - Real-time EditMode synchronization so Inspector <c>Graphic.raycastPadding</c> edits reflect immediately
@@ -36,9 +36,9 @@ namespace ZM.UIKit.Editor
     [InitializeOnLoad]
     public static class ZMUIKitSettingsEditor
     {
-        public const string SettingsMenuPath = "ZMUIKit/全局设置 (Settings...)";
-        public const string SelectSettingsAssetMenuPath = "ZMUIKit/定位配置文件 (Select Settings Asset)";
-        public const string ShowHitboxesMenuPath = "ZMUIKit/全局显示实时点击热区";
+        public const string SettingsMenuPath = "ZM/ZMUIKit/全局设置 (Settings...)";
+        public const string SelectSettingsAssetMenuPath = "ZM/ZMUIKit/定位配置文件 (Select Settings Asset)";
+        public const string ShowHitboxesMenuPath = "ZM/ZMUIKit/全局显示实时点击热区";
         public const string ProjectSettingsPath = "Project/ZMUIKit";
 
         public static readonly string[] CardIds =
@@ -46,12 +46,14 @@ namespace ZM.UIKit.Editor
             "ZMUIKitSettings.HitboxSwitch",
             "ZMUIKitSettings.HitboxStyle",
             "ZMUIKitSettings.RtlArabicSupport",
-            "ZMUIKitSettings.InteractionDefaults"
+            "ZMUIKitSettings.InteractionDefaults",
+            "ZMUIKitSettings.AISkillAutoSync"
         };
 
         private static bool s_PendingDeferredSync;
         private static GUIStyle s_SettingsPaddingStyle;
         private static string s_LastSyncSummary;
+        private static string s_CachedSkillStamp;
 
         static ZMUIKitSettingsEditor()
         {
@@ -90,7 +92,6 @@ namespace ZM.UIKit.Editor
             }
         }
 
-        [MenuItem(SettingsMenuPath, false, 0)]
         public static void OpenSettingsMenu()
         {
             SettingsService.OpenProjectSettings(ProjectSettingsPath);
@@ -729,7 +730,8 @@ namespace ZM.UIKit.Editor
                     "ZMUIKit", "Raycast", "Hitbox", "Padding", "UI", "Debug",
                     "Interaction", "Button", "PressedScale", "Scale", "Expansion",
                     "RTL", "Arabic", "BiDi", "Emoji",
-                    "热区", "射线", "点击", "默认热区", "按压缩放", "交互默认", "阿语", "镜像"
+                    "AI", "Skill", "AutoInstall", "Claude", "Agents",
+                    "热区", "射线", "点击", "默认热区", "按压缩放", "交互默认", "阿语", "镜像", "AI技能", "自动安装"
                 },
                 guiHandler = _ =>
                 {
@@ -762,7 +764,9 @@ namespace ZM.UIKit.Editor
             ZMEditorGUI.DrawBrandBanner(
                 "✦ ZMUIKit 全局配置中心",
                 () => ZMEditorGUI.SetAllCardsExpanded(asset, CardIds, true),
-                () => ZMEditorGUI.SetAllCardsExpanded(asset, CardIds, false));
+                () => ZMEditorGUI.SetAllCardsExpanded(asset, CardIds, false),
+                "打开控制中心",
+                () => ZMUIKitWindow.OpenWindow());
 
             if (showAssetLocateRow)
             {
@@ -1048,6 +1052,80 @@ namespace ZM.UIKit.Editor
                     rtlAccent == ZMEditorGUI.AccentTone.Muted ? ZMEditorGUI.AccentTone.Blue : rtlAccent);
             }
             ZMEditorGUI.EndFeatureCard();
+
+            // Card 4: AI Skill & AGENTS.md Auto-Install & Fingerprint Sync
+            bool envDisabled = ZMAISkillInstaller.IsDisabledByEnvironment();
+            bool autoInstallPref = ZMAISkillInstaller.GetAutoSyncEnabled(targetProjectRoot: null);
+            if (s_CachedSkillStamp == null)
+            {
+                s_CachedSkillStamp = ZMAISkillInstaller.ComputeSkillFingerprint();
+            }
+
+            string aiSkillEnabledPill = envDisabled
+                ? "环境变量已禁用"
+                : (string.IsNullOrEmpty(s_CachedSkillStamp) ? "自动热同步" : s_CachedSkillStamp);
+            ZMEditorGUI.PillTone aiSkillPillTone = envDisabled
+                ? ZMEditorGUI.PillTone.Amber
+                : ZMEditorGUI.PillTone.Emerald;
+            ZMEditorGUI.AccentTone aiSkillAccent = envDisabled
+                ? ZMEditorGUI.AccentTone.Amber
+                : ZMEditorGUI.AccentTone.Emerald;
+
+            if (ZMEditorGUI.BeginFeatureCard(
+                ZMEditorGUI.MakeCardKey(CardIds[4], asset),
+                "AI 技能包与规范自动同步 (Auto-Install AI Skill)",
+                autoInstallPref,
+                out bool nextAutoInstallPref,
+                aiSkillEnabledPill,
+                aiSkillPillTone,
+                "已关闭 · 仅手动同步",
+                aiSkillAccent))
+            {
+                ZMEditorGUI.DrawCardTip(
+                    "• 导入 UPM 包或打开工程时，通过 [InitializeOnLoadMethod] 纯 System.IO 自动无损同步至 .agents/skills/zmuikit、.claude/skills/zmuikit 及 AGENTS.md 受管区块。\n" +
+                    "• 基于 package.json 版本号 + Skills~ 文件内容 SHA-256 指纹（.zm-skill-stamp）校验：未变化时 <0.2ms 短路（0 写入 / 0 日志），升级或文件缺失时自动自愈。\n" +
+                    "• 只读 CI 流水线可设置环境变量 ZM_DISABLE_AUTO_SKILL_INSTALL=1（或 true）全局跳过；亦可在 ZM -> ZMUIKit -> 控制中心「迁移与 AI 技能」管理或无损卸载。",
+                    envDisabled ? ZMEditorGUI.AccentTone.Amber : ZMEditorGUI.AccentTone.Blue);
+
+                if (envDisabled)
+                {
+                    ZMEditorGUI.DrawCardTip(
+                        "检测到环境变量 ZM_DISABLE_AUTO_SKILL_INSTALL 已生效，当前编辑器的自动同步已跳过（手动强制重同步仍可用）。",
+                        ZMEditorGUI.AccentTone.Amber);
+                }
+
+                ZMEditorGUI.DrawSubDivider();
+
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    if (ZMEditorGUI.DrawCompactButton("立即强制重同步 (Force Re-sync)", 24f, GUILayout.Width(212f)))
+                    {
+                        ZMAISkillInstallResult res = ZMAISkillInstaller.InstallSkillToProject(targetProjectRoot: null, interactive: false);
+                        s_CachedSkillStamp = res.Stamp;
+                        if (res.Success)
+                        {
+                            Debug.Log($"[ZMUIKit] 已强制重同步 AI Skill ({res.Stamp}，写入 {res.CopiedFileCount} 个文件) -> .agents/skills/zmuikit, .claude/skills/zmuikit & AGENTS.md");
+                        }
+                        else
+                        {
+                            Debug.LogError("[ZMUIKit] 强制重同步 AI Skill 失败：" + res.ErrorMessage);
+                        }
+                    }
+
+                    GUILayout.FlexibleSpace();
+                }
+            }
+            ZMEditorGUI.EndFeatureCard();
+
+            if (nextAutoInstallPref != autoInstallPref)
+            {
+                ZMAISkillInstaller.SetAutoSyncEnabled(nextAutoInstallPref, targetProjectRoot: null);
+                if (nextAutoInstallPref && !envDisabled && !ZMAISkillInstaller.IsSelfSdkDevelopmentRepository(Path.GetFullPath(Path.Combine(Application.dataPath, ".."))))
+                {
+                    ZMAISkillInstaller.TryAutoInstall();
+                    s_CachedSkillStamp = ZMAISkillInstaller.ComputeSkillFingerprint();
+                }
+            }
         }
     }
 
