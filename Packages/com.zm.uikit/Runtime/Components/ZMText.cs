@@ -44,7 +44,8 @@ namespace ZM.UIKit.Components
     public class ZMText : TextMeshProUGUI, IZMTickable, IZMWindowVisibilityObserver, ITextPreprocessor
     {
         public const string InlineButtonLinkPrefix = "__zmbtn_";
-        private static readonly int s_InlineButtonLinkPrefixHash = ComputeTmpSimpleHash(InlineButtonLinkPrefix);
+        private static readonly int s_InlineButtonLinkPrefixHashExact = ComputeTmpSimpleHash(InlineButtonLinkPrefix, toUpperAscii: false);
+        private static readonly int s_InlineButtonLinkPrefixHashUpper = ComputeTmpSimpleHash(InlineButtonLinkPrefix, toUpperAscii: true);
 
         // Shared main-thread scratch buffers (with reentrancy guard) to eliminate per-instance heap bloat
         private static readonly List<TMP_SubMeshUI> s_SubMeshScratch = new List<TMP_SubMeshUI>(8);
@@ -1048,12 +1049,20 @@ namespace ZM.UIKit.Components
         public new void SetCharArray(char[] sourceText)
         {
             EnsureTmpStyleSheetSafe();
+            if (m_EnableEmojiPreprocess && spriteAsset == null)
+            {
+                EnsureDefaultEmojiSpriteAsset();
+            }
             base.SetCharArray(sourceText);
         }
 
         public new void SetCharArray(char[] sourceText, int start, int length)
         {
             EnsureTmpStyleSheetSafe();
+            if (m_EnableEmojiPreprocess && spriteAsset == null)
+            {
+                EnsureDefaultEmojiSpriteAsset();
+            }
             base.SetCharArray(sourceText, start, length);
         }
 
@@ -1890,19 +1899,24 @@ namespace ZM.UIKit.Components
             return null;
         }
 
-        private static int ComputeTmpSimpleHash(string s)
+        private static int ComputeTmpSimpleHash(string s, bool toUpperAscii)
         {
             int hash = 0;
             for (int i = 0; i < s.Length; i++)
             {
-                hash = ((hash << 5) + hash) ^ s[i];
+                char c = s[i];
+                if (toUpperAscii && c >= 'a' && c <= 'z')
+                {
+                    c = (char)(c - 32);
+                }
+                hash = ((hash << 5) + hash) ^ c;
             }
             return hash;
         }
 
-        private static int ComputeInlineButtonLinkHash(int specIndex, out int expectedLength)
+        private static int ComputeInlineButtonLinkHash(int prefixHash, int specIndex, out int expectedLength)
         {
-            int hash = s_InlineButtonLinkPrefixHash;
+            int hash = prefixHash;
             if (specIndex < 10)
             {
                 hash = ((hash << 5) + hash) ^ ('0' + specIndex);
@@ -1928,11 +1942,27 @@ namespace ZM.UIKit.Components
 
         private int FindInlineButtonLinkIndex(int specIndex, int linkCount)
         {
-            int expectedHash = ComputeInlineButtonLinkHash(specIndex, out int expectedLen);
+            // Unity 2021.3/2022.3 (com.unity.textmeshpro 3.x) hashes <link="..."> exact-case, whereas
+            // Unity 2023.2+/Unity 6 (com.unity.ugui 2.0+ built-in TMP) hashes link values via ToUpperFast.
+            // Check both 0-GC hashes first so every Unity version hits the fast zero-allocation path.
+            int expectedExact = ComputeInlineButtonLinkHash(s_InlineButtonLinkPrefixHashExact, specIndex, out int expectedLen);
+            int expectedUpper = ComputeInlineButtonLinkHash(s_InlineButtonLinkPrefixHashUpper, specIndex, out _);
             TMP_LinkInfo[] links = textInfo.linkInfo;
             for (int l = 0; l < linkCount; l++)
             {
-                if (links[l].linkIdLength == expectedLen && links[l].hashCode == expectedHash)
+                if (links[l].linkIdLength == expectedLen
+                    && (links[l].hashCode == expectedExact || links[l].hashCode == expectedUpper))
+                {
+                    return l;
+                }
+            }
+
+            // Future-proof fallback in case a later TMP version changes its internal link hash algorithm
+            string expectedId = InlineButtonLinkPrefix + specIndex.ToString();
+            for (int l = 0; l < linkCount; l++)
+            {
+                if (links[l].linkIdLength == expectedLen
+                    && string.Equals(links[l].GetLinkID(), expectedId, StringComparison.OrdinalIgnoreCase))
                 {
                     return l;
                 }
