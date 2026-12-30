@@ -203,33 +203,36 @@
 
 ### 一、安装方式
 
-#### 方式 1：Unity Package Manager — Git URL（推荐，立即可用）
+#### 方式 1：Unity Package Manager — 超短纯净 `#upm` 分支（首推，体积极小）
 打开 Unity：`Window` -> `Package Manager` -> 左上角 `+` -> `Add package from git URL...`，输入：
 
 ```text
-https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit
+https://github.com/ZMteacher/ZMUIKit-Unity.git#upm
 ```
 
-> - 仅拉取纯净 `Packages/com.zm.uikit/` 子路径，**0 字节 Demo / 文档截图冗余、0 第三方 DLL、100% `.meta` 对齐**；
+> - 由 GitHub Actions 自动同步的纯净 `upm` 分支（根目录直接为 `package.json`，**彻底剥离 `Assets/ZMUIKitDemo`、`ProjectSettings`、`Builds` 与文档截图，体积最小、拉取最快、0 第三方 DLL**）；
+> - 备选子路径写法（直接追踪 `main` 分支）：`https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit`；
 > - 导入或升级后会自动将 AI 编程规范无损同步至工程根目录 `AGENTS.md`（受管区块 `<!-- ZMUIKIT-AI-RULES -->`）与 `.agents/skills/zmuikit/`、`.claude/skills/zmuikit/`，可在顶部菜单 **`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能`** 随时管理、关闭自动同步或无损移除。
 
 #### 方式 2：`Packages/manifest.json` 直接配置（含可选 `ZMUI v2.0` 生态联动）
 ```json
 {
   "dependencies": {
-    "com.zm.uikit": "https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit",
+    "com.zm.uikit": "https://github.com/ZMteacher/ZMUIKit-Unity.git#upm",
     "com.zm.ui": "https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0"
   }
 }
 ```
-> 若仅独立使用 `ZMUIKit`，保留 `"com.zm.uikit"` 一行即可，**零框架绑定**。
+> 若仅独立使用 `ZMUIKit`，保留 `"com.zm.uikit"` 一行即可，**零框架绑定**；如需通过 `main` 子路径拉取，也可将地址写为 `https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit`。
 
 #### 方式 3：本地 Package Manager（克隆本仓库或子模块开发）
 1. 克隆仓库到本地后，打开 `Window` -> `Package Manager` -> `+` -> `Add package from disk...`；
 2. 选择本仓库下的 `Packages/com.zm.uikit/package.json` 即可秒级挂载。
 
-#### 体验内置三页签交互式 Demo
-直接用 Unity `2021.3+ / 2022.3 LTS / Unity 6` 打开本仓库工程，在顶部菜单点击 **`ZM -> ZMUIKit -> Demo 开发工具 -> 打开交互示例场景`**（或打开 `Assets/ZMUIKitDemo/ZMUIKitDemo.unity`）并按下 **`▶ Play`**，即可一站式交互体验 **核心底座 (v1.0)**、**商业进阶 (v2.0)** 与 **全场景扩展 (v3.0)** 三大页签全部能力。
+#### 一键导入并体验完整 3-Tab 全功能交互 Demo（第三方工程开箱零报错）
+无需克隆宿主仓库，也**无需预先导入 `TMP Essential Resources`**，在任意第三方 Unity 工程安装 `ZMUIKit` 后即可通过以下**两种方式**一键导入完整 3-Tab（核心底座 v1.0 / 商业进阶 v2.0 / 全球扩展 v3.0，含全部 22+ 商业组件交互）示例工程：
+1. **Package Manager 导入**：打开 `Window -> Package Manager -> ZMUIKit -> Samples -> 01 - Full 3-Tab Interactive Demo -> Import`，导入后双击打开 `Assets/Samples/ZMUIKit/<version>/01 - Full 3-Tab Interactive Demo/ZMUIKitShowcaseDemo.unity` 并按 **`▶ Play`**；
+2. **控制中心一键导入与直开（推荐）**：打开顶部菜单 **`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能`**，在顶部 **「官方交互式示例 Demo (UPM Samples)」** 卡片中点击 **`一键导入完整 Demo`**，再点击 **`打开 Demo 场景`** 即可直接运行体验（在 `ZMUIKit-Unity` 自身开发仓中也会自动识别 `Assets/ZMUIKitDemo/ZMUIKitDemo.unity` 支持一键直开）。
 
 ---
 
@@ -298,7 +301,7 @@ windowVisibilityScope.NotifyVisibilityChanged(false, ZMVisibilityReason.SmartHid
 
 | 扩展包 | 路径 | 包含内容 |
 | :--- | :--- | :--- |
-| **`01 - Component Showcase Demo`** | `Samples~/01-ShowcaseDemo` | 轻量一键交互演示场景生成器与示例控制器 |
+| **`01 - Full 3-Tab Interactive Demo`** | `Samples~/01-ShowcaseDemo` | 完整自包含 3-Tab 全功能交互演示场景（22+ 商业组件、软键盘避让、刘海屏抠洞、Emoji 选择器、万级循环列表与阿语混排，无需 TMP Essentials 开箱运行） |
 | **`02 - Full Emoji Expansion Pack (3700+)`** | `Samples~/02-FullEmojiPack` | 全量 Unicode `COLRv0 / CBDT` 彩色 Emoji 热更异步注入模板 + SFNT 表头校验器 |
 | **`03 - Arabic RTL & Globalization Demo`** | `Samples~/03-ArabicRTL-Demo` | 阿拉伯语 / 中文 / 英文运行时动态切换、字体热切换与 BiDi 混排实战示例 |
 | **`04 - ZMUI & ZMAsset Synergy Bridge`** | `Samples~/04-ZMUI-ZMAsset-Bridge` | `ZMUI` 自动化窗口代码生成规则模板、`SmartShowHide` 可见性/资产作用域与 `ZMAssetProvider` |
@@ -329,4 +332,4 @@ windowVisibilityScope.NotifyVisibilityChanged(false, ZMVisibilityReason.SmartHid
 | :--- | :--- | :--- |
 | **ZMUIKit 全部源码、Shader 与编辑器工具** | **MIT License** | 商业与个人项目均可免费使用、修改与分发，详见 [LICENSE](LICENSE) 与 [Packages/com.zm.uikit/LICENSE.md](Packages/com.zm.uikit/LICENSE.md) |
 | **内置轻量全彩 Emoji 图集** (`Packages/com.zm.uikit/Resources/Emoji/ZMEmoji_Lite.png`) | **Apache License 2.0** | 源自 [Google Noto Emoji](https://github.com/googlefonts/noto-emoji)，已内建敏感地区旗帜区段（`U+1F1E6..U+1F1FF`）合规过滤开关 |
-| **Demo 阿拉伯语展示字体** (`Assets/ZMUIKitDemo/Fonts/ZMUIKitDemo_Arabic_SDF.asset`) | **SIL OFL-1.1** | 源自 [IBM Plex Sans Arabic](https://github.com/IBM/plex)，完整协议见 [ZMUIKitDemo_Arabic_OFL.txt](Assets/ZMUIKitDemo/Fonts/ZMUIKitDemo_Arabic_OFL.txt)（仅位于 Demo 工程，不打入 UPM 安装包） |
+| **Demo 阿拉伯语展示字体** (`ZMUIKitDemo_Arabic_SDF.asset` / 可选示例 `Samples~/01-ShowcaseDemo/Fonts/`) | **SIL OFL-1.1** | 源自 [IBM Plex Sans Arabic](https://github.com/IBM/plex)，完整协议见 [ZMUIKitDemo_Arabic_OFL.txt](Assets/ZMUIKitDemo/Fonts/ZMUIKitDemo_Arabic_OFL.txt)（仅存放于 Demo 工程与按需导入的 `Samples~/`，默认不导入宿主工程） |

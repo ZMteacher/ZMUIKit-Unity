@@ -67,7 +67,8 @@ description: "ZMUIKit (com.zm.uikit) Unity commercial UI component suite expert.
 
 - **零点击自动安装与 SHA-256 指纹热同步**：导入 `com.zm.uikit` 并打开 Unity 后，`ZMAISkillInstaller` 通过 `[InitializeOnLoadMethod]` 纯 `System.IO` 自动无损同步至 `.agents/skills/zmuikit/`、`.claude/skills/zmuikit/`（含 `.zm-skill-stamp` 版本+SHA-256 指纹，无变化时 `< 0.2ms` 短路、0 写入/0 日志，缺失自动自愈）及 `AGENTS.md` 受管区块（`<!-- ZMUIKIT-AI-RULES -->`）；只读 CI 可设 `ZM_DISABLE_AUTO_SKILL_INSTALL=1`（或 `true`）跳过。
 - **顶部主菜单**：`ZM -> ZMUIKit -> 控制中心 (Control Center)`（五大原生 UI Toolkit 页签：交互与热区 / 全球化与混排 / 性能与规范巡检 / 资产烘焙中心 / 迁移与 AI 技能）与 `ZM -> ZMUIKit -> 全局显示实时点击热区`；Hierarchy 右键创建：`GameObject -> ZMUIKit/...`。
-- **UPM 安装地址**：`https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit`（联动 `ZMUI v2.0`：`https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0`）。
+- **UPM 安装地址**：首推纯净分支 `https://github.com/ZMteacher/ZMUIKit-Unity.git#upm`（备选子路径 `https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit`；联动 `ZMUI v2.0`：`https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0`）。
+- **完整 3-Tab 交互 Demo 一键导入**：(1) `Window -> Package Manager -> ZMUIKit -> Samples -> 01 - Full 3-Tab Interactive Demo -> Import`；(2) `ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能` 点击 **一键导入完整 Demo** 并 **打开 Demo 场景**（无需 `TMP Essential Resources`，开箱零报错）。
 
 ## 5. 按需查阅参考文档（Progressive Disclosure）
 

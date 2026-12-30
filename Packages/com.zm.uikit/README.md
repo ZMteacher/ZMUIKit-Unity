@@ -74,20 +74,22 @@
 
 ## Installation
 
-### 1. UPM Git URL (Recommended)
+### 1. UPM Pure `#upm` Branch Git URL (Recommended — Smallest Download)
 
 In Unity Package Manager (`+` -> `Add package from git URL...`):
 
 ```text
-https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit
+https://github.com/ZMteacher/ZMUIKit-Unity.git#upm
 ```
+
+*(Alternative monorepo subpath URL: `https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit`)*
 
 ### 2. `Packages/manifest.json` (Optional `ZMUI v2.0` Companion)
 
 ```json
 {
   "dependencies": {
-    "com.zm.uikit": "https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit",
+    "com.zm.uikit": "https://github.com/ZMteacher/ZMUIKit-Unity.git#upm",
     "com.zm.ui": "https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0"
   }
 }
@@ -99,9 +101,16 @@ In Unity Package Manager (`+` -> `Add package from disk...`), select `Packages/c
 
 ---
 
+## One-Click Full 3-Tab Interactive Demo Import
+
+Explore all 22+ components out of the box (no `TMP Essential Resources` required) in any host project via either method:
+
+1. **Unity Package Manager**: `Window -> Package Manager -> ZMUIKit -> Samples -> 01 - Full 3-Tab Interactive Demo -> Import`, then open `Assets/Samples/ZMUIKit/<version>/01 - Full 3-Tab Interactive Demo/ZMUIKitShowcaseDemo.unity` and press **Play**.
+2. **ZMUIKit Control Center (One-Click)**: Open **`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能`** -> **官方交互式示例 Demo (UPM Samples)** -> click **`一键导入完整 Demo`** and **`打开 Demo 场景`**.
+
 ## Included Optional Samples (Package Manager -> Samples)
 
-1. **`01 - Component Showcase Demo`** — Lightweight interactive demo scene generator.
+1. **`01 - Full 3-Tab Interactive Demo`** — Self-contained 3-Tab commercial demo scene (`ZMUIKitShowcaseDemo.unity`) covering Core v1.0, Commercial v2.0, and Global Extensions v3.0 (all 22+ components, soft-keyboard avoidance, notch-safe `ZMGuideMask`, `ZMEmojiPicker`, 10k multi-template `ZMLoopScrollView`, Arabic RTL/BiDi, Radar Chart, Catch-Up HP Bar, Tooltip & Toast).
 2. **`02 - Full Emoji Expansion Pack (3700+)`** — `COLRv0/CBDT` hot-update fallback loader + SFNT table validator.
 3. **`03 - Arabic RTL & Globalization Demo`** — Dynamic `ar-SA` / `zh-CN` / `en-US` switching & BiDi showcase.
 4. **`04 - ZMUI & ZMAsset Synergy Bridge`** — `ZMUI` codegen rules, `SmartShowHide` visibility/asset scopes, and `ZMAssetProvider`.

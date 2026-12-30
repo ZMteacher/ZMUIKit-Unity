@@ -107,7 +107,10 @@
 ### 3.4 Control Center & Automatic Lossless AI Rules Sync
 - **Top Menu (`ZM -> ZMUIKit`)**: Streamlined to 2 entries — **`ZM -> ZMUIKit -> 控制中心 (Control Center)`** (5 native UI Toolkit workspaces: `交互与热区` / `全球化与混排` / `性能与规范巡检` / `资产烘焙中心` / `迁移与 AI 技能`) and **`ZM -> ZMUIKit -> 全局显示实时点击热区`**.
 - **Automatic Lossless AI Sync (`ZMAISkillInstaller`)**: On UPM import or package version upgrade, automatically syncs `Skills~/zmuikit/` into `.agents/skills/zmuikit/` and `.claude/skills/zmuikit/`, and losslessly merges the managed `<!-- ZMUIKIT-AI-RULES -->` block into root `AGENTS.md` without touching host project rules or sibling packages. Manage, toggle auto-sync, or losslessly uninstall anytime under **`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能`**.
-- **UPM Installation URL**: `https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit` (optional `ZMUI v2.0` companion: `https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0`).
+- **UPM Installation URL**: Recommended pure `#upm` branch `https://github.com/ZMteacher/ZMUIKit-Unity.git#upm` (smallest download, package root only; alternative monorepo subpath: `https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit`; optional `ZMUI v2.0` companion: `https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0`).
+- **One-Click Full 3-Tab Interactive Demo Import** (`Samples~/01-ShowcaseDemo`, works out-of-the-box without `TMP Essential Resources`):
+  1. **Unity Package Manager**: `Window -> Package Manager -> ZMUIKit -> Samples -> 01 - Full 3-Tab Interactive Demo -> Import`, then open `ZMUIKitShowcaseDemo.unity` and press Play;
+  2. **Control Center One-Click**: `ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能 -> 官方交互式示例 Demo (UPM Samples)` -> click **`一键导入完整 Demo`** and **`打开 Demo 场景`**.
 
 ---
 

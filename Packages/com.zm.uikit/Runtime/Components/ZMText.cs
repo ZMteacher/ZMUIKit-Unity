@@ -851,10 +851,13 @@ namespace ZM.UIKit.Components
             s_GlobalRtlPreprocessor = preprocessor;
         }
 
+        private static TMP_StyleSheet s_FallbackStyleSheet;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             s_GlobalRtlPreprocessor = null;
+            s_FallbackStyleSheet = null;
             s_SubMeshScratch.Clear();
             s_SubMeshScratchInUse = false;
             s_InlinePreprocessSb.Clear();
@@ -883,8 +886,46 @@ namespace ZM.UIKit.Components
             EnsureTextPreprocessorBound();
         }
 
+        /// <summary>
+        /// Guards <c>TMP_Text.GetStyle()</c> / <c>SetCharArray()</c> in clean third-party projects where
+        /// <c>TMP Essential Resources</c> (<c>TMP_Settings.instance</c>) have not been imported yet.
+        /// Single null-check fast path (0 overhead) whenever <c>TMP_Settings.instance != null</c>.
+        /// </summary>
+        private void EnsureTmpStyleSheetSafe()
+        {
+            if (TMP_Settings.instance != null) return;
+            if (m_StyleSheet == null)
+            {
+                if (s_FallbackStyleSheet == null)
+                {
+                    s_FallbackStyleSheet = ScriptableObject.CreateInstance<TMP_StyleSheet>();
+                    s_FallbackStyleSheet.name = "ZMUIKit_FallbackStyleSheet";
+                    s_FallbackStyleSheet.hideFlags = HideFlags.HideAndDontSave;
+                    s_FallbackStyleSheet.RefreshStyles();
+                }
+                m_StyleSheet = s_FallbackStyleSheet;
+            }
+            if (m_TextStyleHashCode == 0)
+            {
+                m_TextStyleHashCode = TMP_TextParsingUtilities.GetHashCode("Normal");
+            }
+        }
+
+        public new void SetCharArray(char[] sourceText)
+        {
+            EnsureTmpStyleSheetSafe();
+            base.SetCharArray(sourceText);
+        }
+
+        public new void SetCharArray(char[] sourceText, int start, int length)
+        {
+            EnsureTmpStyleSheetSafe();
+            base.SetCharArray(sourceText, start, length);
+        }
+
         protected override void Awake()
         {
+            EnsureTmpStyleSheetSafe();
             base.Awake();
             CaptureBaseFontSize();
             if (m_EnableEmojiPreprocess && ZMEmojiPreprocessor.ContainsPotentialEmojiOrSpriteTag(text))
@@ -897,6 +938,7 @@ namespace ZM.UIKit.Components
 
         protected override void OnEnable()
         {
+            EnsureTmpStyleSheetSafe();
             base.OnEnable();
             CaptureBaseFontSize();
             if (m_EnableEmojiPreprocess && ZMEmojiPreprocessor.ContainsPotentialEmojiOrSpriteTag(text))

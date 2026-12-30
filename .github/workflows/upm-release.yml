@@ -1,0 +1,43 @@
+name: Publish UPM Branch (#upm)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Packages/com.zm.uikit/**'
+      - '.github/workflows/upm-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upm-release-branch
+  cancel-in-progress: false
+
+jobs:
+  publish-upm:
+    name: Split & Push Packages/com.zm.uikit -> upm
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify package.json exists under Packages/com.zm.uikit
+        run: |
+          test -f Packages/com.zm.uikit/package.json
+          cat Packages/com.zm.uikit/package.json
+
+      - name: Configure git identity
+        run: |
+          git config user.name "ZM"
+          git config user.email "zhumengxyedu@163.com"
+
+      - name: Split subtree and push pure UPM branch
+        run: |
+          git subtree split --prefix=Packages/com.zm.uikit -b upm-release-tmp
+          git push origin upm-release-tmp:refs/heads/upm --force-with-lease || git push origin upm-release-tmp:refs/heads/upm --force
+          git branch -D upm-release-tmp

@@ -10,7 +10,8 @@
 - [Developer Manual](Packages/com.zm.uikit/Documentation~/ZMUIKit-Manual.md): End-to-end architecture overview, diagnostics, pre-build audit, and SPI integration guide.
 - [Full LLM Ingestion Bundle](llms-full.txt): Single-file complete API, red lines, JSON Blueprint schema, and recipes.
 - [Agent Skill Package](Packages/com.zm.uikit/Skills~/zmuikit/SKILL.md): Cross-platform progressive-disclosure skill (auto-synced on import/upgrade to `AGENTS.md` + `.agents/skills/zmuikit/` + `.claude/skills/zmuikit/`; manage via `ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能`).
-- UPM Git URL: `https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit` (optional `ZMUI v2.0`: `https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0`).
+- UPM Git URL: `https://github.com/ZMteacher/ZMUIKit-Unity.git#upm` (pure `#upm` branch, smallest download; alternative subpath: `https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit`; optional `ZMUI v2.0`: `https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0`).
+- Full 3-Tab Interactive Demo (`Samples~/01-ShowcaseDemo`, works without TMP Essential Resources): import via `Window -> Package Manager -> ZMUIKit -> Samples -> 01 - Full 3-Tab Interactive Demo -> Import` OR one-click import & open inside `ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能`.
 
 ## Component Selection Matrix (21 Runtime Components + `ZMUIFactory`)
 

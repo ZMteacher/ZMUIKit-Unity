@@ -36,8 +36,13 @@ namespace ZM.UIKit.Editor
 
             container.Add(CreatePageHeader(
                 "迁移与 AI 技能",
-                "存量 UGUI / TMP 工程无损原地 YAML 升级，以及跨平台 AI Agent 技能包一键部署",
+                "官方全功能交互示例一键导入、存量 UGUI / TMP 工程无损原地 YAML 升级与跨平台 AI Agent 技能包同步",
                 refreshBtn));
+
+            // =========================================================================
+            // Top Section: Official Interactive Demo & UPM Samples One-Click Importer
+            // =========================================================================
+            container.Add(BuildOfficialDemoSamplesCard());
 
             // =========================================================================
             // Upper Section: Native UI Toolkit In-Place YAML Migration Wizard
@@ -514,6 +519,213 @@ namespace ZM.UIKit.Editor
             box.Add(statusPill);
 
             return box;
+        }
+
+        private VisualElement BuildOfficialDemoSamplesCard()
+        {
+            List<ZMSampleDescriptor> officialSamples = ZMUIKitSampleManager.GetOfficialSamples();
+            bool hasPrimary = ZMUIKitSampleManager.TryGetPrimaryDemoSample(out ZMSampleDescriptor primarySample);
+            string availableScenePath = ZMUIKitSampleManager.FindAvailableDemoSceneAssetPath(out bool sceneFromSample);
+            bool hasReadyScene = !string.IsNullOrEmpty(availableScenePath);
+            bool isPrimaryImported = hasPrimary && primarySample.IsImported;
+
+            string badgeText;
+            string badgeClass;
+            if (isPrimaryImported)
+            {
+                badgeText = "已导入 Demo Sample";
+                badgeClass = "zmui-badge-green";
+            }
+            else if (hasReadyScene)
+            {
+                badgeText = "本仓 Demo 就绪";
+                badgeClass = "zmui-badge-accent";
+            }
+            else
+            {
+                badgeText = "未导入";
+                badgeClass = "zmui-badge-muted";
+            }
+
+            var statusBadge = new Label(badgeText) { name = "zmuikit-demo-status-badge" };
+            statusBadge.AddToClassList(badgeClass);
+
+            var card = CreateCard(
+                "官方交互式示例 Demo (UPM Samples)",
+                "一键导入全功能 3-Tab 商业交互演示工程（覆盖全部 22+ 组件、软键盘避让、刘海屏抠洞、Emoji 选择器与阿语混排，无需 TMP Essential Resources）",
+                statusBadge);
+            card.name = "zmuikit-demo-samples-card";
+
+            // Highlight tile for the primary 3-Tab Showcase Demo
+            var primaryTile = new VisualElement
+            {
+                name = "zmuikit-demo-primary-tile",
+                style = { marginBottom = 10, overflow = Overflow.Hidden }
+            };
+            primaryTile.AddToClassList("zmui-subbox");
+            primaryTile.AddToClassList("zmui-row-between");
+
+            var leftCol = new VisualElement { style = { flexGrow = 1, flexShrink = 1, minWidth = 0, marginRight = 10 } };
+            leftCol.AddToClassList("zmui-row");
+
+            var iconBadge = new VisualElement();
+            iconBadge.AddToClassList(hasReadyScene ? "zmui-health-badge-ok" : "zmui-health-badge-warn");
+            iconBadge.Add(new ZMUIKitVectorIcon(
+                hasReadyScene ? ZMUIKitIconKind.Check : ZMUIKitIconKind.Sparkle,
+                hasReadyScene ? ZMUIKitEditorStyle.TextGreen : ZMUIKitEditorStyle.TextAmber,
+                11f,
+                1.8f));
+            leftCol.Add(iconBadge);
+
+            var textCol = new VisualElement { style = { flexGrow = 1, flexShrink = 1, minWidth = 0 } };
+            string primaryTitle = hasPrimary
+                ? primarySample.DisplayName
+                : "01 - Full 3-Tab Interactive Demo";
+            textCol.Add(new Label(primaryTitle)
+            {
+                style =
+                {
+                    fontSize = 12,
+                    unityFontStyleAndWeight = FontStyle.Bold,
+                    color = ZMUIKitEditorStyle.TextLight,
+                    whiteSpace = WhiteSpace.Normal
+                }
+            });
+
+            string primaryHint;
+            if (sceneFromSample && hasReadyScene)
+            {
+                primaryHint = $"已导入至工程 · 场景路径：{availableScenePath}";
+            }
+            else if (hasReadyScene)
+            {
+                primaryHint = $"检测到本仓开发示例场景：{availableScenePath}（也可一键导入独立 UPM Sample 验证）";
+            }
+            else
+            {
+                primaryHint = "点击下方「一键导入完整 Demo」即可导入至 Assets/Samples/ZMUIKit/ 并直接打开运行";
+            }
+
+            textCol.Add(new Label(primaryHint)
+            {
+                name = "zmuikit-demo-scene-hint",
+                style =
+                {
+                    fontSize = 11,
+                    color = hasReadyScene ? ZMUIKitEditorStyle.TextGreen : ZMUIKitEditorStyle.TextMuted,
+                    marginTop = 2,
+                    whiteSpace = WhiteSpace.Normal
+                }
+            });
+            leftCol.Add(textCol);
+            primaryTile.Add(leftCol);
+
+            var primaryPill = new Label(isPrimaryImported ? "已导入" : (hasReadyScene ? "可直开" : "推荐导入"));
+            primaryPill.AddToClassList(isPrimaryImported ? "zmui-badge-green" : "zmui-badge-accent");
+            primaryPill.style.flexShrink = 0;
+            primaryTile.Add(primaryPill);
+            card.Add(primaryTile);
+
+            // Action buttons row: One-click Import + Open Demo Scene
+            var btnRow = new VisualElement();
+            btnRow.AddToClassList("zmui-row");
+
+            Button importBtn = CreateActionButton(
+                isPrimaryImported ? "重新导入完整 Demo" : "一键导入完整 Demo",
+                primary: !hasReadyScene || !isPrimaryImported,
+                () =>
+                {
+                    bool ok = ZMUIKitSampleManager.ImportPrimaryDemoSample(
+                        overwriteIfImported: isPrimaryImported,
+                        out string importedScenePath,
+                        out string msg);
+                    RebuildMainWorkspace(animateEntrance: false);
+                    ShowToast(msg, ok ? ZMUIKitBannerTone.Success : ZMUIKitBannerTone.Danger);
+                    if (ok && !string.IsNullOrEmpty(importedScenePath))
+                    {
+                        Object sceneAsset = AssetDatabase.LoadAssetAtPath<Object>(importedScenePath);
+                        if (sceneAsset != null) EditorGUIUtility.PingObject(sceneAsset);
+                    }
+                },
+                ZMUIKitIconKind.Sparkle,
+                small: false,
+                elementName: "zmuikit-demo-import-btn");
+            importBtn.style.marginRight = 10;
+            importBtn.style.flexGrow = 1;
+            btnRow.Add(importBtn);
+
+            Button openBtn = CreateActionButton(
+                "打开 Demo 场景",
+                primary: hasReadyScene,
+                () =>
+                {
+                    bool ok = ZMUIKitSampleManager.OpenDemoScene(out _, out string msg);
+                    ShowToast(msg, ok ? ZMUIKitBannerTone.Success : ZMUIKitBannerTone.Warning);
+                },
+                ZMUIKitIconKind.External,
+                small: false,
+                elementName: "zmuikit-demo-open-btn");
+            openBtn.style.flexGrow = 1;
+            openBtn.SetEnabled(hasReadyScene);
+            btnRow.Add(openBtn);
+            card.Add(btnRow);
+
+            // Official UPM Samples catalog list (from Sample.FindByPackage("com.zm.uikit", null))
+            if (officialSamples.Count > 0)
+            {
+                var sampleList = new VisualElement
+                {
+                    name = "zmuikit-demo-samples-list",
+                    style = { marginTop = 10 }
+                };
+                sampleList.AddToClassList("zmui-list-container");
+
+                for (int i = 0; i < officialSamples.Count; i++)
+                {
+                    ZMSampleDescriptor s = officialSamples[i];
+                    var row = new VisualElement();
+                    row.AddToClassList("zmui-list-row");
+                    if ((i & 1) == 1) row.AddToClassList("zmui-list-row-alt");
+                    if (i == officialSamples.Count - 1) row.AddToClassList("zmui-list-row-last");
+
+                    var infoCol = new VisualElement { style = { flexGrow = 1, flexShrink = 1, flexBasis = 0, minWidth = 0, marginRight = 10 } };
+                    infoCol.Add(new Label(s.IsPrimaryDemo ? $"{s.DisplayName}  ★ 首推" : s.DisplayName)
+                    {
+                        style =
+                        {
+                            fontSize = 11,
+                            color = s.IsPrimaryDemo ? ZMUIKitEditorStyle.AccentTextColor : ZMUIKitEditorStyle.TextLight,
+                            unityFontStyleAndWeight = FontStyle.Bold,
+                            whiteSpace = WhiteSpace.Normal
+                        }
+                    });
+                    if (!string.IsNullOrEmpty(s.Description))
+                    {
+                        infoCol.Add(new Label(s.Description)
+                        {
+                            style =
+                            {
+                                fontSize = 11,
+                                color = ZMUIKitEditorStyle.TextMuted,
+                                marginTop = 2,
+                                whiteSpace = WhiteSpace.Normal
+                            }
+                        });
+                    }
+                    row.Add(infoCol);
+
+                    var stateBadge = new Label(s.IsImported ? "已导入" : "包内可用");
+                    stateBadge.AddToClassList(s.IsImported ? "zmui-badge-green" : "zmui-badge-muted");
+                    stateBadge.style.flexShrink = 0;
+                    row.Add(stateBadge);
+
+                    sampleList.Add(row);
+                }
+
+                card.Add(sampleList);
+            }
+
+            return card;
         }
     }
 }
