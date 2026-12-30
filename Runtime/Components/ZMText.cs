@@ -2299,6 +2299,7 @@ namespace ZM.UIKit.Components
 
         protected override void OnValidate()
         {
+            EnsureTmpStyleSheetSafe();
             base.OnValidate();
             if (m_ArabicRtlMode == ZMArabicRtlMode.Auto && m_EnableArabicRtl)
             {

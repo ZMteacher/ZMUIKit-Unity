@@ -384,7 +384,27 @@ namespace ZM.UIKit.Tests.Editor
             Assert.IsFalse(sceneYaml.Contains("Assets/ZMUIKitDemo"), "Sample scene must not reference Assets/ZMUIKitDemo.");
             Assert.IsFalse(sceneYaml.Contains("05b1885767d794308b0cf7c28515120d"), "Sample scene must not point to dev repo ZMUIKitDemoController GUID.");
             Assert.IsFalse(sceneYaml.Contains("f81cc7e90d9d7475e91dbe72a8d2cb1b"), "Sample scene must not point to dev repo CJK font GUID.");
+            Assert.IsFalse(sceneYaml.Contains("ZMUIKit -> Show Raycast Hitboxes"), "Sample scene subtitle must use updated ZM/ZMUIKit menu path.");
+            StringAssert.Contains("ZM/ZMUIKit ->", sceneYaml, "Sample scene subtitle must reference ZM/ZMUIKit menu.");
             StringAssert.Contains("6f4a8d2c9e17453b8a01e7f3c5d92b4a", sceneYaml, "Sample scene EventSystem must attach ZMEventSystemInputAdapter.");
+
+            // Verify both custom TMP SDF shaders support Unity 2023.2+/Unity 6 TEXCOORD0.w xScale packing
+            string pkgRoot = Directory.GetParent(Directory.GetParent(sampleDir).FullName).FullName;
+            string[] tmpShaders =
+            {
+                Path.Combine(pkgRoot, "Shaders", "ZMTMP_SDF_Mobile.shader"),
+                Path.Combine(pkgRoot, "Shaders", "ZMTMP_SDF_Outer2Pass.shader")
+            };
+            for (int i = 0; i < tmpShaders.Length; i++)
+            {
+                Assert.IsTrue(File.Exists(tmpShaders[i]), $"Missing TMP shader: {tmpShaders[i]}");
+                string shaderSrc = File.ReadAllText(tmpShaders[i]);
+                StringAssert.Contains("#if UNITY_VERSION >= 202320", shaderSrc,
+                    $"{Path.GetFileName(tmpShaders[i])} must branch on UNITY_VERSION >= 202320 for Unity 6 TMP UV0.w xScale.");
+                StringAssert.Contains("float4 texcoord0 : TEXCOORD0;", shaderSrc);
+                StringAssert.Contains("input.texcoord0.w", shaderSrc);
+                StringAssert.Contains("input.texcoord1.y", shaderSrc);
+            }
 
             string cjkYaml = File.ReadAllText(cjkFontPath);
             string arabicYaml = File.ReadAllText(arabicFontPath);
