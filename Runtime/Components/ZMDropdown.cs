@@ -1049,7 +1049,7 @@ namespace ZM.UIKit.Components
         {
             if (m_CaptionText != null && m_CaptionText.font != null) return m_CaptionText.font;
             if (ZMTooltip.DefaultFont != null) return ZMTooltip.DefaultFont;
-            return TMP_Settings.defaultFontAsset;
+            return TMP_Settings.instance != null ? TMP_Settings.defaultFontAsset : null;
         }
 
         private void StartArrowAnimation(float targetAngle)

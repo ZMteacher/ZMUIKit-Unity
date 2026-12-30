@@ -26,8 +26,8 @@
   },
   "samples": [
     {
-      "displayName": "01 - Component Showcase Demo",
-      "description": "Lightweight one-click dual-tab interactive showcase for ZMText, ZMButton, ZMImage SDF, ZMInput, ZMLoopScrollView, ZMRedDot, and ZMGuideMask.",
+      "displayName": "01 - Full 3-Tab Interactive Demo",
+      "description": "Complete self-contained 3-Tab commercial interactive demo (Core v1.0, Commercial v2.0, Global Extensions v3.0: all 22+ components, soft-keyboard avoidance, notch-safe ZMGuideMask, ZMEmojiPicker, 10k multi-template ZMLoopScrollView, Arabic RTL/BiDi, Radar Chart, Catch-Up HP Bar, Tooltip & Toast). Works out-of-the-box without TMP Essential Resources.",
       "path": "Samples~/01-ShowcaseDemo"
     },
     {

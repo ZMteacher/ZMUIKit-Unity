@@ -141,9 +141,13 @@ namespace ZM.UIKit.Tests.Editor
                 Assert.IsNotNull(root.Q<Button>("zmuikit-emoji-build-btn"), "Emoji Atlas Baker primary button must exist.");
                 AssertZeroUserImguiContainers(root, "Asset Baker Emoji sub-tab");
 
-                // Verify Migration & AI Skill workspace renders native migration panel + AI skill tiles with zero IMGUIContainer splicing
+                // Verify Migration & AI Skill workspace renders Official Demo Samples card + native migration panel + AI skill tiles with zero IMGUIContainer splicing
                 win.SelectWorkspace(ZMUIKitWorkspaceTab.MigrationAndSkill);
                 yield return null;
+                Assert.IsNotNull(root.Q<VisualElement>("zmuikit-demo-samples-card"));
+                Assert.IsNotNull(root.Q<VisualElement>("zmuikit-demo-primary-tile"));
+                Assert.IsNotNull(root.Q<Button>("zmuikit-demo-import-btn"));
+                Assert.IsNotNull(root.Q<Button>("zmuikit-demo-open-btn"));
                 Assert.IsNotNull(root.Q<VisualElement>("zmuikit-migration-panel"));
                 Assert.IsNotNull(root.Q<Button>("zmuikit-migration-dryrun-btn"));
                 Assert.IsNotNull(root.Q<Button>("zmuikit-migration-execute-btn"));
@@ -333,6 +337,65 @@ namespace ZM.UIKit.Tests.Editor
                 string src = File.ReadAllText(ccScripts[i]);
                 Assert.IsFalse(src.Contains("new IMGUIContainer"),
                     $"ControlCenter script must not instantiate IMGUIContainer: {Path.GetFileName(ccScripts[i])}");
+            }
+        }
+
+        [Test]
+        public void ZMUIKitSampleManager_DiscoversOfficial3TabDemoSample_AndValidatesSelfContainedAssets()
+        {
+            List<ZMSampleDescriptor> samples = ZMUIKitSampleManager.GetOfficialSamples();
+            Assert.GreaterOrEqual(samples.Count, 5, "Expected at least 5 official UPM samples in com.zm.uikit/package.json.");
+            Assert.IsTrue(ZMUIKitSampleManager.TryGetPrimaryDemoSample(out ZMSampleDescriptor primary),
+                "Primary 3-Tab Showcase Demo sample must be discoverable via Sample.FindByPackage.");
+            Assert.IsTrue(primary.IsPrimaryDemo);
+            StringAssert.Contains("01", primary.DisplayName);
+            StringAssert.Contains("01-ShowcaseDemo", primary.ResolvedPath.Replace('\\', '/'));
+
+            // Verify Sample directory is 100% self-contained with matching .meta files and zero host-project dependencies
+            string sampleDir = Path.GetFullPath(primary.ResolvedPath);
+            Assert.IsTrue(Directory.Exists(sampleDir), $"Missing sample directory: {sampleDir}");
+
+            string scenePath = Path.Combine(sampleDir, ZMUIKitSampleManager.PrimaryDemoSceneFileName);
+            string ctrlPath = Path.Combine(sampleDir, "Runtime", "ZMUIKitShowcaseDemoController.cs");
+            string asmdefPath = Path.Combine(sampleDir, "Runtime", "ZM.UIKit.Samples.ShowcaseDemo.asmdef");
+            string cjkFontPath = Path.Combine(sampleDir, "Fonts", "ZMUIKitShowcase_CJK_SDF.asset");
+            string arabicFontPath = Path.Combine(sampleDir, "Fonts", "ZMUIKitShowcase_Arabic_SDF.asset");
+
+            string[] requiredAssets = { scenePath, ctrlPath, asmdefPath, cjkFontPath, arabicFontPath };
+            for (int i = 0; i < requiredAssets.Length; i++)
+            {
+                Assert.IsTrue(File.Exists(requiredAssets[i]), $"Missing Sample asset: {requiredAssets[i]}");
+                Assert.IsTrue(File.Exists(requiredAssets[i] + ".meta"), $"Missing Sample .meta: {requiredAssets[i]}.meta");
+            }
+
+            // Ensure legacy menu-polluting Editor folder was removed from 01-ShowcaseDemo
+            Assert.IsFalse(Directory.Exists(Path.Combine(sampleDir, "Editor")),
+                "01-ShowcaseDemo must not contain legacy Editor menu-polluting scripts.");
+
+            // Ensure zero hardcoded Assets/ZMUIKitDemo paths & zero TMP Essentials shader GUID references
+            string ctrlSrc = File.ReadAllText(ctrlPath);
+            Assert.IsFalse(ctrlSrc.Contains("Assets/ZMUIKitDemo"), "Sample controller must not hardcode Assets/ZMUIKitDemo.");
+            Assert.IsFalse(ctrlSrc.Contains("[MenuItem("), "Sample controller must not register top-bar MenuItems.");
+            StringAssert.Contains("namespace ZM.UIKit.Samples.ShowcaseDemo", ctrlSrc);
+            StringAssert.Contains("class ZMUIKitShowcaseDemoController", ctrlSrc);
+
+            string sceneYaml = File.ReadAllText(scenePath);
+            Assert.IsFalse(sceneYaml.Contains("Assets/ZMUIKitDemo"), "Sample scene must not reference Assets/ZMUIKitDemo.");
+            Assert.IsFalse(sceneYaml.Contains("05b1885767d794308b0cf7c28515120d"), "Sample scene must not point to dev repo ZMUIKitDemoController GUID.");
+            Assert.IsFalse(sceneYaml.Contains("f81cc7e90d9d7475e91dbe72a8d2cb1b"), "Sample scene must not point to dev repo CJK font GUID.");
+
+            string cjkYaml = File.ReadAllText(cjkFontPath);
+            string arabicYaml = File.ReadAllText(arabicFontPath);
+            Assert.IsFalse(cjkYaml.Contains("fe393ace9b354375a9cb14cdbbc28be4"), "Sample CJK font must not depend on TMP Essentials TMP_SDF-Mobile.shader GUID.");
+            Assert.IsFalse(arabicYaml.Contains("fe393ace9b354375a9cb14cdbbc28be4"), "Sample Arabic font must not depend on TMP Essentials TMP_SDF-Mobile.shader GUID.");
+            StringAssert.Contains("1d5d3aad9008543878c7d0ddbd450d82", cjkYaml, "Sample CJK font must reference package-internal ZMTMP_SDF_Outer2Pass.shader.");
+            StringAssert.Contains("1d5d3aad9008543878c7d0ddbd450d82", arabicYaml, "Sample Arabic font must reference package-internal ZMTMP_SDF_Outer2Pass.shader.");
+
+            // In dev repo, FindAvailableDemoSceneAssetPath must intelligently find Assets/ZMUIKitDemo/ZMUIKitDemo.unity
+            if (ZMUIKitSampleManager.IsDevRepoDemoSceneAvailable())
+            {
+                string resolvedScene = ZMUIKitSampleManager.FindAvailableDemoSceneAssetPath(out _);
+                Assert.IsFalse(string.IsNullOrEmpty(resolvedScene), "Dev repo must resolve an available Demo scene path.");
             }
         }
 
