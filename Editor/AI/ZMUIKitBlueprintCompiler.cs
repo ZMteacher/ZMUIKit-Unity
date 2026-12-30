@@ -734,7 +734,7 @@ namespace ZM.UIKit.Editor.AI
 
             if (spec.ContainsKey("enableWordWrapping"))
             {
-                txt.enableWordWrapping = GetBool(spec, "enableWordWrapping", true);
+                ZMUnityCompat.SetWordWrapping(txt, GetBool(spec, "enableWordWrapping", true));
             }
 
             if (spec.ContainsKey("enableEmojiPreprocess"))

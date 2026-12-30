@@ -183,7 +183,7 @@ namespace ZM.UIKit.Components
                 return;
             }
 
-            m_Text.enableWordWrapping = false;
+            ZMUnityCompat.SetWordWrapping(m_Text, false);
             m_Text.overflowMode = TextOverflowModes.Overflow;
 
             m_ViewportWidth = vp.rect.width;

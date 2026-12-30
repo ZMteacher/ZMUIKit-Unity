@@ -21,7 +21,8 @@ namespace ZM.UIKit.Samples.ArabicRtlDemo.Editor
             camGo.GetComponent<Camera>().backgroundColor = new Color(0.06f, 0.09f, 0.14f, 1f);
             camGo.tag = "MainCamera";
 
-            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+            var esGo = new GameObject("EventSystem");
+            ZMEventSystemInputAdapter.EnsureEventSystemInputModule(esGo);
 
             var canvasGo = new GameObject("ArabicRtlCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             Canvas canvas = canvasGo.GetComponent<Canvas>();
@@ -59,6 +60,8 @@ namespace ZM.UIKit.Samples.ArabicRtlDemo.Editor
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
             ZMText t = go.AddComponent<ZMText>();
+            TMP_FontAsset font = ZMUIFactory.ResolveFont();
+            if (font != null) t.font = font;
             t.fontSize = fontSize;
             t.color = Color.white;
             t.raycastTarget = false;

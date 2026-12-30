@@ -376,6 +376,7 @@ namespace ZM.UIKit.Tests.Editor
             string ctrlSrc = File.ReadAllText(ctrlPath);
             Assert.IsFalse(ctrlSrc.Contains("Assets/ZMUIKitDemo"), "Sample controller must not hardcode Assets/ZMUIKitDemo.");
             Assert.IsFalse(ctrlSrc.Contains("[MenuItem("), "Sample controller must not register top-bar MenuItems.");
+            Assert.IsFalse(ctrlSrc.Contains("Input.GetKeyDown"), "Sample controller must use ZMEventSystemInputAdapter instead of legacy Input.GetKeyDown.");
             StringAssert.Contains("namespace ZM.UIKit.Samples.ShowcaseDemo", ctrlSrc);
             StringAssert.Contains("class ZMUIKitShowcaseDemoController", ctrlSrc);
 
@@ -383,13 +384,49 @@ namespace ZM.UIKit.Tests.Editor
             Assert.IsFalse(sceneYaml.Contains("Assets/ZMUIKitDemo"), "Sample scene must not reference Assets/ZMUIKitDemo.");
             Assert.IsFalse(sceneYaml.Contains("05b1885767d794308b0cf7c28515120d"), "Sample scene must not point to dev repo ZMUIKitDemoController GUID.");
             Assert.IsFalse(sceneYaml.Contains("f81cc7e90d9d7475e91dbe72a8d2cb1b"), "Sample scene must not point to dev repo CJK font GUID.");
+            StringAssert.Contains("6f4a8d2c9e17453b8a01e7f3c5d92b4a", sceneYaml, "Sample scene EventSystem must attach ZMEventSystemInputAdapter.");
 
             string cjkYaml = File.ReadAllText(cjkFontPath);
             string arabicYaml = File.ReadAllText(arabicFontPath);
             Assert.IsFalse(cjkYaml.Contains("fe393ace9b354375a9cb14cdbbc28be4"), "Sample CJK font must not depend on TMP Essentials TMP_SDF-Mobile.shader GUID.");
             Assert.IsFalse(arabicYaml.Contains("fe393ace9b354375a9cb14cdbbc28be4"), "Sample Arabic font must not depend on TMP Essentials TMP_SDF-Mobile.shader GUID.");
-            StringAssert.Contains("1d5d3aad9008543878c7d0ddbd450d82", cjkYaml, "Sample CJK font must reference package-internal ZMTMP_SDF_Outer2Pass.shader.");
-            StringAssert.Contains("1d5d3aad9008543878c7d0ddbd450d82", arabicYaml, "Sample Arabic font must reference package-internal ZMTMP_SDF_Outer2Pass.shader.");
+            Assert.IsFalse(cjkYaml.Contains("1d5d3aad9008543878c7d0ddbd450d82"), "Sample CJK font must use 1-Pass ZMTMP_SDF_Mobile (not 2-Pass shader which URP drops).");
+            Assert.IsFalse(arabicYaml.Contains("1d5d3aad9008543878c7d0ddbd450d82"), "Sample Arabic font must use 1-Pass ZMTMP_SDF_Mobile (not 2-Pass shader which URP drops).");
+            StringAssert.Contains("a9e7c3b142f5489d9b1e6c2a8f4d0e71", cjkYaml, "Sample CJK font must reference package-internal 1-Pass ZMTMP_SDF_Mobile.shader.");
+            StringAssert.Contains("a9e7c3b142f5489d9b1e6c2a8f4d0e71", arabicYaml, "Sample Arabic font must reference package-internal 1-Pass ZMTMP_SDF_Mobile.shader.");
+
+            // Verify Samples 02..04 ship isolated .asmdef files and Sample 05 adapters are 100% macro-guarded
+            string samplesRoot = Directory.GetParent(sampleDir).FullName;
+            Assert.IsTrue(File.Exists(Path.Combine(samplesRoot, "02-FullEmojiPack", "Runtime", "ZM.UIKit.Samples.FullEmojiPack.asmdef")));
+            Assert.IsTrue(File.Exists(Path.Combine(samplesRoot, "02-FullEmojiPack", "Editor", "ZM.UIKit.Samples.FullEmojiPack.Editor.asmdef")));
+            Assert.IsTrue(File.Exists(Path.Combine(samplesRoot, "03-ArabicRTL-Demo", "Runtime", "ZM.UIKit.Samples.ArabicRtlDemo.asmdef")));
+            Assert.IsTrue(File.Exists(Path.Combine(samplesRoot, "03-ArabicRTL-Demo", "Editor", "ZM.UIKit.Samples.ArabicRtlDemo.Editor.asmdef")));
+            Assert.IsTrue(File.Exists(Path.Combine(samplesRoot, "04-ZMUI-ZMAsset-Bridge", "Runtime", "ZM.UIKit.Samples.EcosystemBridge.asmdef")));
+            Assert.IsTrue(File.Exists(Path.Combine(samplesRoot, "04-ZMUI-ZMAsset-Bridge", "Editor", "ZM.UIKit.Samples.EcosystemBridge.Editor.asmdef")));
+
+            string[] adapterFiles = Directory.GetFiles(Path.Combine(samplesRoot, "05-ThirdParty-Adapters"), "*.cs", SearchOption.AllDirectories);
+            Assert.GreaterOrEqual(adapterFiles.Length, 7);
+            for (int i = 0; i < adapterFiles.Length; i++)
+            {
+                string firstLine = File.ReadAllLines(adapterFiles[i])[0].Trim();
+                StringAssert.StartsWith("#if ZM_UIKIT_", firstLine,
+                    $"Third-party adapter '{Path.GetFileName(adapterFiles[i])}' must start with a #if ZM_UIKIT_* macro guard.");
+            }
+
+            // Verify ZMEventSystemInputAdapter attaches compatible input module cleanly without throwing
+            var esGo = new GameObject("ZMInputAdapterTestES");
+            try
+            {
+                ZM.UIKit.Components.ZMEventSystemInputAdapter.EnsureEventSystemInputModule(esGo);
+                Assert.IsNotNull(esGo.GetComponent<UnityEngine.EventSystems.EventSystem>());
+                Assert.IsNotNull(esGo.GetComponent<ZM.UIKit.Components.ZMEventSystemInputAdapter>());
+                Assert.IsNotNull(esGo.GetComponent<UnityEngine.EventSystems.BaseInputModule>());
+                _ = ZM.UIKit.Components.ZMEventSystemInputAdapter.WasEscapePressedThisFrame();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(esGo);
+            }
 
             // In dev repo, FindAvailableDemoSceneAssetPath must intelligently find Assets/ZMUIKitDemo/ZMUIKitDemo.unity
             if (ZMUIKitSampleManager.IsDevRepoDemoSceneAvailable())

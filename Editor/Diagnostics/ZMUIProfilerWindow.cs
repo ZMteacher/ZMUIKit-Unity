@@ -145,7 +145,7 @@ namespace ZM.UIKit.Editor
 
                 RestoreOverriddenGraphics();
 
-                Graphic[] graphics = Object.FindObjectsOfType<Graphic>();
+                Graphic[] graphics = ZMUnityCompat.FindAllObjects<Graphic>();
                 for (int i = 0; i < graphics.Length; i++)
                 {
                     Graphic g = graphics[i];
@@ -215,7 +215,7 @@ namespace ZM.UIKit.Editor
         private static void RefreshSceneOverdrawReports()
         {
             s_SceneOverdrawReports.Clear();
-            Canvas[] canvases = Object.FindObjectsOfType<Canvas>();
+            Canvas[] canvases = ZMUnityCompat.FindAllObjects<Canvas>();
             for (int i = 0; i < canvases.Length; i++)
             {
                 if (canvases[i] != null && canvases[i].isActiveAndEnabled)
@@ -423,7 +423,7 @@ namespace ZM.UIKit.Editor
             m_CanvasReports.Clear();
             int totalBatches = 0;
             int totalBreaks = 0;
-            Canvas[] canvases = Object.FindObjectsOfType<Canvas>();
+            Canvas[] canvases = ZMUnityCompat.FindAllObjects<Canvas>();
             for (int i = 0; i < canvases.Length; i++)
             {
                 if (canvases[i] != null && canvases[i].isActiveAndEnabled)

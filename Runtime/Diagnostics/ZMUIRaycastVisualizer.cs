@@ -61,7 +61,7 @@ namespace ZM.UIKit.Diagnostics
             results.Clear();
             Graphic[] graphics = root != null
                 ? root.GetComponentsInChildren<Graphic>(includeInactive: false)
-                : Object.FindObjectsOfType<Graphic>();
+                : ZMUnityCompat.FindAllObjects<Graphic>();
 
             for (int i = 0; i < graphics.Length; i++)
             {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -852,11 +853,31 @@ namespace ZM.UIKit.Components
         }
 
         private static TMP_StyleSheet s_FallbackStyleSheet;
+        private static TMP_Settings s_FallbackTmpSettings;
+        private static bool s_TmpSettingsReflectionResolved;
+        private static FieldInfo s_TmpSettingsInstanceField;
+        private static FieldInfo s_TmpSettingsDefaultStyleSheetField;
+        private static FieldInfo s_TmpSettingsDefaultFontField;
+        private static FieldInfo s_TmpSettingsDefaultSpriteField;
+        private static FieldInfo s_TmpSettingsVersionField;
+        private static FieldInfo s_TmpSettingsCurrentVersionField;
+        private static FieldInfo s_TmpSettingsDefaultFontSizeField;
+        private static FieldInfo s_TmpSettingsLeadingCharsField;
+        private static FieldInfo s_TmpSettingsFollowingCharsField;
+        private static FieldInfo s_TmpSettingsFallbackFontsField;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             s_GlobalRtlPreprocessor = null;
+            if (s_FallbackTmpSettings != null && s_TmpSettingsInstanceField != null)
+            {
+                if (ReferenceEquals(s_TmpSettingsInstanceField.GetValue(null), s_FallbackTmpSettings))
+                {
+                    s_TmpSettingsInstanceField.SetValue(null, null);
+                }
+            }
+            s_FallbackTmpSettings = null;
             s_FallbackStyleSheet = null;
             s_SubMeshScratch.Clear();
             s_SubMeshScratchInUse = false;
@@ -887,14 +908,34 @@ namespace ZM.UIKit.Components
         }
 
         /// <summary>
-        /// Guards <c>TMP_Text.GetStyle()</c> / <c>SetCharArray()</c> in clean third-party projects where
-        /// <c>TMP Essential Resources</c> (<c>TMP_Settings.instance</c>) have not been imported yet.
-        /// Single null-check fast path (0 overhead) whenever <c>TMP_Settings.instance != null</c>.
+        /// Ensures <c>TMP_Settings.instance</c> and <c>m_StyleSheet</c> are valid in clean third-party projects
+        /// where <c>TMP Essential Resources</c> (<c>Assets/TextMesh Pro/Resources/TMP Settings.asset</c>) have not
+        /// been imported yet. Without this guard, Unity's <c>TextMeshProUGUI.Awake()</c> returns early in Editor
+        /// (leaving <c>m_isAwake = false</c> and <c>m_mesh = null</c> -> completely blank text) and <c>SetCharArray</c>
+        /// throws <c>NullReferenceException</c> in <c>TMP_Settings.defaultStyleSheet</c>.
+        /// <para>
+        /// Single fast-path check (0 overhead, 0 side effects) whenever the host project has real TMP Settings.
+        /// Never writes anything to disk (<c>HideFlags.HideAndDontSave</c>).
+        /// </para>
         /// </summary>
         private void EnsureTmpStyleSheetSafe()
         {
-            if (TMP_Settings.instance != null) return;
-            if (m_StyleSheet == null)
+            EnsureTmpSettingsReflection();
+            TMP_Settings current = s_TmpSettingsInstanceField != null
+                ? s_TmpSettingsInstanceField.GetValue(null) as TMP_Settings
+                : TMP_Settings.instance;
+
+            if (current == null)
+            {
+                // First check if the host project actually has a real TMP Settings asset in Resources
+                current = Resources.Load<TMP_Settings>("TMP Settings");
+                if (current != null && s_TmpSettingsInstanceField != null)
+                {
+                    s_TmpSettingsInstanceField.SetValue(null, current);
+                }
+            }
+
+            if (current == null)
             {
                 if (s_FallbackStyleSheet == null)
                 {
@@ -903,12 +944,105 @@ namespace ZM.UIKit.Components
                     s_FallbackStyleSheet.hideFlags = HideFlags.HideAndDontSave;
                     s_FallbackStyleSheet.RefreshStyles();
                 }
-                m_StyleSheet = s_FallbackStyleSheet;
+
+                if (s_FallbackTmpSettings == null)
+                {
+                    s_FallbackTmpSettings = ScriptableObject.CreateInstance<TMP_Settings>();
+                    s_FallbackTmpSettings.name = "ZMUIKit_RuntimeFallbackTMPSettings";
+                    s_FallbackTmpSettings.hideFlags = HideFlags.HideAndDontSave;
+                    s_TmpSettingsDefaultStyleSheetField?.SetValue(s_FallbackTmpSettings, s_FallbackStyleSheet);
+                    s_TmpSettingsDefaultFontSizeField?.SetValue(s_FallbackTmpSettings, 36f);
+                    if (s_TmpSettingsLeadingCharsField != null)
+                    {
+                        var leading = new TextAsset("([{\u2018\u201C\u300A\u3008\u300C\u300E\u3010\uFF08\uFF3B\uFF5B")
+                        {
+                            hideFlags = HideFlags.HideAndDontSave
+                        };
+                        s_TmpSettingsLeadingCharsField.SetValue(s_FallbackTmpSettings, leading);
+                    }
+                    if (s_TmpSettingsFollowingCharsField != null)
+                    {
+                        var following = new TextAsset("!),.:;?]}\u2019\u201D\u3001\u3002\u300B\u3009\u300D\u300F\u3011\uFF01\uFF09\uFF0C\uFF0E\uFF1A\uFF1B\uFF1F\uFF3D\uFF5D")
+                        {
+                            hideFlags = HideFlags.HideAndDontSave
+                        };
+                        s_TmpSettingsFollowingCharsField.SetValue(s_FallbackTmpSettings, following);
+                    }
+                    if (s_TmpSettingsFallbackFontsField != null &&
+                        s_TmpSettingsFallbackFontsField.GetValue(s_FallbackTmpSettings) == null)
+                    {
+                        s_TmpSettingsFallbackFontsField.SetValue(s_FallbackTmpSettings, new List<TMP_FontAsset>());
+                    }
+                    if (s_TmpSettingsVersionField != null && s_TmpSettingsCurrentVersionField != null)
+                    {
+                        s_TmpSettingsVersionField.SetValue(s_FallbackTmpSettings, s_TmpSettingsCurrentVersionField.GetValue(null));
+                    }
+                }
+
+                if (m_fontAsset != null && s_TmpSettingsDefaultFontField != null &&
+                    s_TmpSettingsDefaultFontField.GetValue(s_FallbackTmpSettings) == null)
+                {
+                    s_TmpSettingsDefaultFontField.SetValue(s_FallbackTmpSettings, m_fontAsset);
+                }
+
+                if (s_TmpSettingsDefaultSpriteField != null &&
+                    s_TmpSettingsDefaultSpriteField.GetValue(s_FallbackTmpSettings) == null)
+                {
+                    TMP_SpriteAsset lite = ZMEmojiService.GetDefaultSpriteAsset();
+                    if (lite != null)
+                    {
+                        s_TmpSettingsDefaultSpriteField.SetValue(s_FallbackTmpSettings, lite);
+                    }
+                }
+
+                s_TmpSettingsInstanceField?.SetValue(null, s_FallbackTmpSettings);
+
+                if (m_StyleSheet == null)
+                {
+                    m_StyleSheet = s_FallbackStyleSheet;
+                }
+                if (m_TextStyleHashCode == 0)
+                {
+                    m_TextStyleHashCode = TMP_TextParsingUtilities.GetHashCode("Normal");
+                }
             }
-            if (m_TextStyleHashCode == 0)
+            else if (ReferenceEquals(current, s_FallbackTmpSettings))
             {
-                m_TextStyleHashCode = TMP_TextParsingUtilities.GetHashCode("Normal");
+                if (m_fontAsset != null && s_TmpSettingsDefaultFontField != null &&
+                    s_TmpSettingsDefaultFontField.GetValue(s_FallbackTmpSettings) == null)
+                {
+                    s_TmpSettingsDefaultFontField.SetValue(s_FallbackTmpSettings, m_fontAsset);
+                }
+                if (m_StyleSheet == null && s_FallbackStyleSheet != null)
+                {
+                    m_StyleSheet = s_FallbackStyleSheet;
+                }
+                if (m_TextStyleHashCode == 0)
+                {
+                    m_TextStyleHashCode = TMP_TextParsingUtilities.GetHashCode("Normal");
+                }
             }
+        }
+
+        private static void EnsureTmpSettingsReflection()
+        {
+            if (s_TmpSettingsReflectionResolved) return;
+            s_TmpSettingsReflectionResolved = true;
+
+            Type settingsType = typeof(TMP_Settings);
+            const BindingFlags StaticNonPublic = BindingFlags.Static | BindingFlags.NonPublic;
+            const BindingFlags InstNonPublic = BindingFlags.Instance | BindingFlags.NonPublic;
+
+            s_TmpSettingsInstanceField = settingsType.GetField("s_Instance", StaticNonPublic);
+            s_TmpSettingsCurrentVersionField = settingsType.GetField("s_CurrentAssetVersion", StaticNonPublic);
+            s_TmpSettingsDefaultStyleSheetField = settingsType.GetField("m_defaultStyleSheet", InstNonPublic);
+            s_TmpSettingsDefaultFontField = settingsType.GetField("m_defaultFontAsset", InstNonPublic);
+            s_TmpSettingsDefaultSpriteField = settingsType.GetField("m_defaultSpriteAsset", InstNonPublic);
+            s_TmpSettingsVersionField = settingsType.GetField("m_version", InstNonPublic);
+            s_TmpSettingsDefaultFontSizeField = settingsType.GetField("m_defaultFontSize", InstNonPublic);
+            s_TmpSettingsLeadingCharsField = settingsType.GetField("m_leadingCharacters", InstNonPublic);
+            s_TmpSettingsFollowingCharsField = settingsType.GetField("m_followingCharacters", InstNonPublic);
+            s_TmpSettingsFallbackFontsField = settingsType.GetField("m_fallbackFontAssets", InstNonPublic);
         }
 
         public new void SetCharArray(char[] sourceText)

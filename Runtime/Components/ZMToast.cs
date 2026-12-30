@@ -570,7 +570,7 @@ namespace ZM.UIKit.Components
             label.fontStyle = FontStyles.Bold;
             label.color = new Color(0.97f, 0.98f, 0.99f, 1f);
             label.alignment = TextAlignmentOptions.Center;
-            label.enableWordWrapping = false;
+            ZMUnityCompat.SetWordWrapping(label, false);
             label.raycastTarget = false;
             label.EnableEmojiPreprocess = m_EnableEmojiPreprocess;
 
@@ -643,7 +643,7 @@ namespace ZM.UIKit.Components
                 return s_ActiveInstance;
             }
 
-            ZMToast existing = FindObjectOfType<ZMToast>(includeInactive: true);
+            ZMToast existing = ZMUnityCompat.FindFirstObject<ZMToast>(includeInactive: true);
             if (existing != null)
             {
                 s_ActiveInstance = existing;

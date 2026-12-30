@@ -1,0 +1,22 @@
+{
+    "name": "ZM.UIKit.Samples.ArabicRtlDemo.Editor",
+    "rootNamespace": "ZM.UIKit.Samples.ArabicRtlDemo.Editor",
+    "references": [
+        "ZM.UIKit",
+        "ZM.UIKit.Editor",
+        "ZM.UIKit.Samples.ArabicRtlDemo",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,16 @@
+{
+    "name": "ZM.UIKit.Samples.EcosystemBridge",
+    "rootNamespace": "ZM.UIKit.Samples.EcosystemBridge",
+    "references": [
+        "ZM.UIKit"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
