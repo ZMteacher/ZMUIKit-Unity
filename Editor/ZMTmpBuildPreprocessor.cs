@@ -76,7 +76,7 @@ namespace ZM.UIKit.Editor
 
         /// <summary>
         /// Runs the pre-build hygiene audit manually and writes <c>Logs/ZMUIKit-BuildAudit.json</c>.
-        /// Accessible from the <c>ZMUIKit/UI 性能与规范巡检 (UI Profiler)</c> window and automatically invoked on builds.
+        /// Accessible from the <c>ZM/ZMUIKit/控制中心 (Control Center) -&gt; 性能与规范巡检</c> workspace and automatically invoked on builds.
         /// </summary>
         public static void RunManualPreBuildAudit()
         {

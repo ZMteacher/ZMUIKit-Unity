@@ -492,7 +492,9 @@ namespace ZM.UIKit.Editor
         public static void DrawBrandBanner(
             string title,
             Action onExpandAll = null,
-            Action onCollapseAll = null)
+            Action onCollapseAll = null,
+            string extraActionLabel = null,
+            Action onExtraAction = null)
         {
             EnsureStyles();
 
@@ -500,7 +502,9 @@ namespace ZM.UIKit.Editor
             Rect rect = GUILayoutUtility.GetRect(0f, BannerHeight, GUILayout.ExpandWidth(true));
             Event e = Event.current;
 
-            bool hasButtons = onExpandAll != null || onCollapseAll != null;
+            bool hasExtra = !string.IsNullOrEmpty(extraActionLabel) && onExtraAction != null;
+            bool hasButtons = onExpandAll != null || onCollapseAll != null || hasExtra;
+            Rect extraRect = Rect.zero;
             Rect expandRect = Rect.zero;
             Rect collapseRect = Rect.zero;
             float rightReserved = 8f;
@@ -517,8 +521,17 @@ namespace ZM.UIKit.Editor
                 float expW = Mathf.Ceil(s_BannerBtnStyle.CalcSize(s_TempContent).x) + 10f;
                 s_TempContent.text = collapseLabel;
                 float colW = Mathf.Ceil(s_BannerBtnStyle.CalcSize(s_TempContent).x) + 10f;
+                float extraW = 0f;
+                if (hasExtra)
+                {
+                    s_TempContent.text = extraActionLabel;
+                    extraW = Mathf.Ceil(s_BannerBtnStyle.CalcSize(s_TempContent).x) + 12f;
+                }
 
-                float totalNeeded = 12f + titleW + 10f + (onExpandAll != null ? expW + 4f : 0f) + (onCollapseAll != null ? colW : 0f) + 8f;
+                float totalNeeded = 12f + titleW + 10f
+                    + (hasExtra ? extraW + 4f : 0f)
+                    + (onExpandAll != null ? expW + 4f : 0f)
+                    + (onCollapseAll != null ? colW : 0f) + 8f;
                 if (rect.width > 10f && rect.width < totalNeeded)
                 {
                     expandLabel = "展开";
@@ -542,7 +555,13 @@ namespace ZM.UIKit.Editor
                 if (onExpandAll != null)
                 {
                     expandRect = new Rect(cursorX - expW, btnY, expW, btnH);
-                    cursorX = expandRect.x - 6f;
+                    cursorX = expandRect.x - 4f;
+                }
+
+                if (hasExtra)
+                {
+                    extraRect = new Rect(cursorX - extraW, btnY, extraW, btnH);
+                    cursorX = extraRect.x - 6f;
                 }
 
                 rightReserved = rect.xMax - cursorX;
@@ -559,6 +578,11 @@ namespace ZM.UIKit.Editor
                 Rect titleRect = new Rect(titleX, rect.y, titleMaxW, rect.height);
                 GUI.Label(titleRect, title, s_BannerTitleStyle);
 
+                if (hasExtra)
+                {
+                    DrawBannerButtonVisual(extraRect, extraActionLabel, e != null && extraRect.Contains(e.mousePosition));
+                }
+
                 if (onExpandAll != null)
                 {
                     DrawBannerButtonVisual(expandRect, expandLabel, e != null && expandRect.Contains(e.mousePosition));
@@ -572,7 +596,12 @@ namespace ZM.UIKit.Editor
 
             if (e != null && e.type == EventType.MouseDown && e.button == 0)
             {
-                if (onExpandAll != null && expandRect.Contains(e.mousePosition))
+                if (hasExtra && extraRect.Contains(e.mousePosition))
+                {
+                    onExtraAction();
+                    e.Use();
+                }
+                else if (onExpandAll != null && expandRect.Contains(e.mousePosition))
                 {
                     onExpandAll();
                     e.Use();

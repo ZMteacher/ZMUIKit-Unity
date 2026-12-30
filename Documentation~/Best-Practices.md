@@ -71,7 +71,7 @@ normalLabel.font.material.SetFloat("_OutlineWidth", 0.2f); // 污染全项目兄
 ```
 
 ### 2.3 字体烘焙、Emoji 合规与 `<zmbtn>` 协同
-- **4 类商业字体烘焙预设**（`Window -> ZMUIKit -> Font Asset Baker`）：
+- **4 类商业字体烘焙预设**（`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 资产烘焙中心 -> 字体资产烘焙`）：
   1. 中文动态字库（Dynamic Multi-Atlas，构建前由 `ZMTmpBuildPreprocessor` 自动清洗预览图集）；
   2. 阿语静态连笔字库（Static + `boldSpacing = 0` + 预烘焙 `U+0621..0652` & `U+FE70..FEFC`）；
   3. 拉丁/数字高清静态字库（高采样点用于伤害跳字/战力数字）；

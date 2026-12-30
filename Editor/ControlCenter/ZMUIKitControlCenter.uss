@@ -1,0 +1,1481 @@
+/* ============================================================================
+ * ZMUIKit v1.1.0 Commercial Control Center Stylesheet (Deep Graphite-Blue)
+ * Visual language benchmarked against ZMDebugKit Control Center:
+ * Deep Graphite-Blue surfaces (#11141A / #141820 / #181D26 / #0D1016),
+ * crisp cobalt accent (#3B82F6), semantic solid badges, 3px accent strips,
+ * and smooth 60fps hover/selection transitions.
+ * Strict Unity 2022.3+ USS compliance (zero unsupported CSS properties).
+ * ============================================================================ */
+
+/* --- Root Shell (Fixed Deep Graphite-Blue Commercial Palette) --- */
+.zmui-root {
+    --u-canvas: #11141A;
+    --u-sidebar: #141820;
+    --u-surface: #181D26;
+    --u-surface-sel: #182336;
+    --u-surface-alt: #141A24;
+    --u-elevated: #1F2633;
+    --u-elevated-hover: #283244;
+    --u-input: #0D1016;
+    --u-nav-sel: #1A2942;
+
+    --u-border: #273040;
+    --u-border-strong: #3A475E;
+    --u-divider: #232B38;
+
+    --u-text: #EEF2F8;
+    --u-text-2: #B4C0D2;
+    --u-muted: #8D9BB0;
+
+    --u-accent: #3B82F6;
+    --u-accent-hover: #60A5FA;
+    --u-accent-soft: #192842;
+    --u-accent-border: #2C5596;
+
+    --u-success: #22C55E;
+    --u-success-text: #4ADE80;
+    --u-success-soft: #142B22;
+    --u-success-border: #1F5B3B;
+
+    --u-warning: #F59E0B;
+    --u-warning-text: #FBBF24;
+    --u-warning-soft: #2D2415;
+    --u-warning-border: #684D1E;
+
+    --u-danger: #EF4444;
+    --u-danger-text: #F87171;
+    --u-danger-soft: #2E1A1F;
+    --u-danger-border: #6F2C33;
+
+    flex-grow: 1;
+    flex-direction: column;
+    background-color: var(--u-canvas);
+    color: var(--u-text);
+    position: relative;
+}
+
+.zmui-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.zmui-row-wrap {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.zmui-row-between {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.zmui-grow {
+    flex-grow: 1;
+}
+
+/* --- 62px Commercial Top Header --- */
+.zmui-header {
+    height: 62px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding-left: 18px;
+    padding-right: 18px;
+    background-color: var(--u-surface);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--u-border);
+    flex-shrink: 0;
+}
+
+.zmui-logo-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background-color: var(--u-accent-soft);
+    border-width: 1px;
+    border-color: var(--u-accent);
+    align-items: center;
+    justify-content: center;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.zmui-brand-title {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: var(--u-text);
+    margin-right: 8px;
+}
+
+.zmui-brand-subtitle {
+    font-size: 11px;
+    color: var(--u-muted);
+    margin-top: 2px;
+}
+
+.zmui-version-badge {
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    border-radius: 5px;
+    background-color: var(--u-accent-soft);
+    border-width: 1px;
+    border-color: var(--u-accent-border);
+    color: var(--u-accent-hover);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+/* Header Rounded Status Pills */
+.zmui-status-chip {
+    height: 28px;
+    flex-direction: row;
+    align-items: center;
+    padding-left: 11px;
+    padding-right: 12px;
+    border-radius: 14px;
+    background-color: var(--u-elevated);
+    border-width: 1px;
+    border-color: var(--u-border);
+    margin-left: 8px;
+    flex-shrink: 0;
+    transition-property: background-color, border-color;
+    transition-duration: 0.14s;
+    transition-timing-function: ease-out;
+}
+
+.zmui-status-chip:hover {
+    border-color: var(--u-border-strong);
+    background-color: var(--u-elevated-hover);
+}
+
+.zmui-status-chip-text {
+    font-size: 12px;
+    color: var(--u-text-2);
+}
+
+.zmui-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 4px;
+    margin-right: 7px;
+    flex-shrink: 0;
+}
+
+.zmui-chip-success {
+    background-color: var(--u-success-soft);
+    border-color: var(--u-success-border);
+}
+
+.zmui-chip-success:hover {
+    border-color: var(--u-success);
+}
+
+.zmui-chip-success .zmui-status-chip-text {
+    color: var(--u-success-text);
+    -unity-font-style: bold;
+}
+
+.zmui-chip-warn {
+    background-color: var(--u-warning-soft);
+    border-color: var(--u-warning-border);
+}
+
+.zmui-chip-warn .zmui-status-chip-text {
+    color: var(--u-warning-text);
+    -unity-font-style: bold;
+}
+
+/* --- Main Body Split --- */
+.zmui-body {
+    flex-grow: 1;
+    flex-direction: row;
+    overflow: hidden;
+}
+
+/* --- 206px Left Sidebar with Sliding Indicator & Bottom Quick Actions --- */
+.zmui-sidebar {
+    width: 206px;
+    flex-shrink: 0;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-top: 12px;
+    padding-bottom: 10px;
+    background-color: var(--u-sidebar);
+    border-right-width: 1px;
+    border-right-color: var(--u-border);
+}
+
+.zmui-nav-stack {
+    position: relative;
+}
+
+.zmui-nav-slider {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 40px;
+    border-radius: 7px;
+    background-color: var(--u-nav-sel);
+    border-width: 1px;
+    border-color: var(--u-accent-border);
+    flex-direction: row;
+    align-items: center;
+}
+
+.zmui-nav-slider-bar {
+    position: absolute;
+    left: -1px;
+    top: 7px;
+    bottom: 7px;
+    width: 3px;
+    border-radius: 2px;
+    background-color: var(--u-accent);
+}
+
+.zmui-nav-item {
+    height: 40px;
+    flex-direction: row;
+    align-items: center;
+    padding-left: 13px;
+    padding-right: 10px;
+    border-radius: 7px;
+    background-color: rgba(0, 0, 0, 0);
+    margin-bottom: 6px;
+    transition-property: background-color;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out;
+}
+
+.zmui-nav-item:hover {
+    background-color: rgba(255, 255, 255, 0.045);
+}
+
+.zmui-nav-item-active:hover {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.zmui-nav-title {
+    font-size: 13px;
+    color: var(--u-text-2);
+    transition-property: color;
+    transition-duration: 0.14s;
+}
+
+.zmui-nav-item-active .zmui-nav-title {
+    color: var(--u-text);
+    -unity-font-style: bold;
+}
+
+.zmui-sidebar-quick {
+    border-top-width: 1px;
+    border-top-color: var(--u-border);
+    padding-top: 10px;
+}
+
+.zmui-quick-title {
+    font-size: 11px;
+    color: var(--u-muted);
+    padding-left: 8px;
+    margin-bottom: 6px;
+}
+
+.zmui-quick-btn {
+    height: 30px;
+    flex-direction: row;
+    align-items: center;
+    padding-left: 9px;
+    padding-right: 8px;
+    border-radius: 6px;
+    margin-bottom: 3px;
+    background-color: rgba(0, 0, 0, 0);
+    transition-property: background-color;
+    transition-duration: 0.12s;
+}
+
+.zmui-quick-btn:hover {
+    background-color: rgba(255, 255, 255, 0.055);
+}
+
+.zmui-quick-label {
+    font-size: 12px;
+    color: var(--u-text-2);
+    flex-grow: 1;
+}
+
+.zmui-sidebar-brand {
+    font-size: 11px;
+    color: #5C6B82;
+    -unity-text-align: middle-center;
+    padding-top: 8px;
+}
+
+/* --- Right Workspace ScrollView & Animated Page Stage --- */
+.zmui-viewport-col {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--u-canvas);
+}
+
+.zmui-main-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    background-color: var(--u-canvas);
+}
+
+.zmui-main-scroll > .unity-scroll-view__content-and-vertical-scroll-container > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container {
+    padding-left: 24px;
+    padding-right: 24px;
+    padding-top: 20px;
+    padding-bottom: 24px;
+    min-width: 0;
+}
+
+.zmui-page-stage {
+    flex-direction: column;
+    min-width: 0;
+    flex-shrink: 1;
+}
+
+/* --- 52px Fixed Bottom Footer Bar (ZMDebugKit Signature) --- */
+.zmui-footer {
+    height: 50px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding-left: 18px;
+    padding-right: 18px;
+    background-color: var(--u-surface);
+    border-top-width: 1px;
+    border-top-color: var(--u-border);
+    flex-shrink: 0;
+}
+
+.zmui-footer-status {
+    font-size: 12px;
+    color: var(--u-text-2);
+}
+
+/* --- Alert / Toast Banners with 3px Left Accent Strip --- */
+.zmui-alert {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 14px;
+    padding-right: 12px;
+    padding-top: 9px;
+    padding-bottom: 9px;
+    border-radius: 7px;
+    border-width: 1px;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+}
+
+.zmui-alert-accent {
+    background-color: var(--u-accent-soft);
+    border-color: var(--u-accent-border);
+}
+
+.zmui-alert-success {
+    background-color: var(--u-success-soft);
+    border-color: var(--u-success-border);
+}
+
+.zmui-alert-warn {
+    background-color: var(--u-warning-soft);
+    border-color: var(--u-warning-border);
+}
+
+.zmui-alert-danger {
+    background-color: var(--u-danger-soft);
+    border-color: var(--u-danger-border);
+}
+
+.zmui-alert-strip {
+    position: absolute;
+    left: 0;
+    top: 3px;
+    bottom: 3px;
+    width: 3px;
+    border-radius: 2px;
+}
+
+.zmui-alert-text {
+    font-size: 12px;
+    color: var(--u-text);
+    white-space: normal;
+    flex-shrink: 1;
+    margin-right: 10px;
+}
+
+.zmui-toast-wrap {
+    padding-left: 24px;
+    padding-right: 24px;
+    padding-top: 10px;
+    flex-shrink: 0;
+    background-color: var(--u-canvas);
+}
+
+/* --- Section / Page Header --- */
+.zmui-page-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+}
+
+.zmui-page-title {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: var(--u-text);
+}
+
+.zmui-page-desc {
+    font-size: 12px;
+    color: var(--u-muted);
+    margin-top: 3px;
+    white-space: normal;
+}
+
+.zmui-section-header {
+    margin-bottom: 10px;
+    margin-top: 4px;
+}
+
+.zmui-section-title {
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: var(--u-text);
+}
+
+.zmui-section-desc {
+    font-size: 12px;
+    color: var(--u-muted);
+    margin-top: 2px;
+    white-space: normal;
+}
+
+/* --- Elevated Commercial Cards --- */
+.zmui-card {
+    padding-left: 18px;
+    padding-right: 18px;
+    padding-top: 15px;
+    padding-bottom: 16px;
+    border-radius: 8px;
+    background-color: var(--u-surface);
+    border-width: 1px;
+    border-color: var(--u-border);
+    margin-bottom: 14px;
+    min-width: 0;
+    flex-shrink: 1;
+    transition-property: border-color;
+    transition-duration: 0.14s;
+}
+
+.zmui-card:hover {
+    border-color: #303B4E;
+}
+
+.zmui-card-head {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.zmui-card-title {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: var(--u-text);
+}
+
+/* --- Recessed Sub-box / Metric Tiles (InputBg #0D1016) --- */
+.zmui-subbox {
+    padding-left: 13px;
+    padding-right: 13px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    border-radius: 7px;
+    background-color: var(--u-input);
+    border-width: 1px;
+    border-color: var(--u-border);
+    transition-property: border-color;
+    transition-duration: 0.14s;
+}
+
+.zmui-subbox:hover {
+    border-color: var(--u-border-strong);
+}
+
+.zmui-kpi-card {
+    flex-grow: 1;
+    flex-basis: 0;
+    padding-left: 14px;
+    padding-right: 14px;
+    padding-top: 11px;
+    padding-bottom: 11px;
+    border-radius: 8px;
+    background-color: var(--u-surface);
+    border-width: 1px;
+    border-color: var(--u-border);
+    transition-property: border-color;
+    transition-duration: 0.14s;
+}
+
+.zmui-kpi-card:hover {
+    border-color: var(--u-border-strong);
+}
+
+.zmui-kpi-label {
+    font-size: 11px;
+    color: var(--u-muted);
+}
+
+.zmui-kpi-value {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: var(--u-text);
+    margin-top: 4px;
+}
+
+.zmui-kpi-sub {
+    font-size: 11px;
+    color: var(--u-muted);
+    margin-top: 3px;
+}
+
+/* --- Buttons --- */
+.zmui-btn {
+    height: 32px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding-left: 13px;
+    padding-right: 13px;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-radius: 6px;
+    background-color: var(--u-elevated);
+    border-width: 1px;
+    border-color: var(--u-border-strong);
+    color: var(--u-text);
+    font-size: 12px;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    transition-property: background-color, border-color;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out;
+}
+
+.zmui-btn:hover {
+    background-color: var(--u-elevated-hover);
+    border-color: #526480;
+    color: #FFFFFF;
+}
+
+.zmui-btn-primary {
+    background-color: var(--u-accent);
+    border-color: var(--u-accent);
+    color: #FFFFFF;
+    -unity-font-style: bold;
+}
+
+.zmui-btn-primary:hover {
+    background-color: var(--u-accent-hover);
+    border-color: var(--u-accent-hover);
+    color: #FFFFFF;
+}
+
+.zmui-btn-danger {
+    background-color: var(--u-danger-soft);
+    border-color: var(--u-danger-border);
+    color: var(--u-danger-text);
+    -unity-font-style: bold;
+}
+
+.zmui-btn-danger:hover {
+    background-color: #3E1F25;
+    border-color: var(--u-danger);
+    color: #FFFFFF;
+}
+
+.zmui-btn-sm {
+    height: 27px;
+    padding-left: 10px;
+    padding-right: 10px;
+    border-radius: 5px;
+    font-size: 12px;
+}
+
+.zmui-btn-mini {
+    height: 24px;
+    padding-left: 9px;
+    padding-right: 9px;
+    border-radius: 5px;
+    background-color: var(--u-elevated);
+    border-width: 1px;
+    border-color: var(--u-border-strong);
+    color: var(--u-text-2);
+    font-size: 11px;
+    margin-left: 6px;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    transition-property: background-color, border-color;
+    transition-duration: 0.12s;
+}
+
+.zmui-btn-mini:hover {
+    background-color: var(--u-elevated-hover);
+    border-color: var(--u-accent-border);
+    color: #FFFFFF;
+}
+
+/* --- Semantic Tag Badges (ZMDebugKit Solid Soft Tones) --- */
+.zmui-badge-accent {
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    border-radius: 5px;
+    background-color: var(--u-accent-soft);
+    border-width: 1px;
+    border-color: var(--u-accent-border);
+    color: var(--u-accent-hover);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.zmui-badge-green {
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    border-radius: 5px;
+    background-color: var(--u-success-soft);
+    border-width: 1px;
+    border-color: var(--u-success-border);
+    color: var(--u-success-text);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.zmui-badge-amber {
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    border-radius: 5px;
+    background-color: var(--u-warning-soft);
+    border-width: 1px;
+    border-color: var(--u-warning-border);
+    color: var(--u-warning-text);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.zmui-badge-danger {
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    border-radius: 5px;
+    background-color: var(--u-danger-soft);
+    border-width: 1px;
+    border-color: var(--u-danger-border);
+    color: var(--u-danger-text);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.zmui-badge-muted {
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    border-radius: 5px;
+    background-color: var(--u-elevated);
+    border-width: 1px;
+    border-color: var(--u-border);
+    color: var(--u-text-2);
+    font-size: 11px;
+}
+
+/* --- Animated Sliding Segmented Control --- */
+.zmui-seg-group {
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--u-input);
+    border-width: 1px;
+    border-color: var(--u-border);
+    border-radius: 8px;
+    padding-left: 3px;
+    padding-right: 3px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    margin-bottom: 14px;
+    position: relative;
+}
+
+.zmui-seg-slider {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    border-radius: 6px;
+    background-color: var(--u-accent);
+}
+
+.zmui-seg-item {
+    flex-grow: 1;
+    flex-basis: 0;
+    height: 30px;
+    padding-left: 10px;
+    padding-right: 10px;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    color: var(--u-muted);
+    font-size: 12px;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    transition-property: color;
+    transition-duration: 0.14s;
+}
+
+.zmui-seg-item:hover {
+    color: var(--u-text);
+}
+
+.zmui-seg-item-active {
+    color: #FFFFFF;
+    -unity-font-style: bold;
+}
+
+.zmui-seg-item-active:hover {
+    color: #FFFFFF;
+}
+
+/* Inline Compact Segmented Buttons (e.g. Atlas Size / LUT Precision) */
+.zmui-inline-seg {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+}
+
+.zmui-inline-seg-btn {
+    height: 28px;
+    padding-left: 11px;
+    padding-right: 11px;
+    border-radius: 6px;
+    background-color: var(--u-elevated);
+    border-width: 1px;
+    border-color: var(--u-border);
+    color: var(--u-text-2);
+    font-size: 12px;
+    margin-left: 0;
+    margin-right: 6px;
+    margin-top: 0;
+    margin-bottom: 0;
+    transition-property: background-color, border-color, color;
+    transition-duration: 0.12s;
+}
+
+.zmui-inline-seg-btn:hover {
+    border-color: var(--u-border-strong);
+    color: var(--u-text);
+}
+
+.zmui-inline-seg-btn-active {
+    background-color: var(--u-accent);
+    border-color: var(--u-accent);
+    color: #FFFFFF;
+    -unity-font-style: bold;
+}
+
+.zmui-inline-seg-btn-active:hover {
+    background-color: var(--u-accent-hover);
+    border-color: var(--u-accent-hover);
+    color: #FFFFFF;
+}
+
+/* --- Animated Pill Toggle Switch (42x22) --- */
+.zmui-switch {
+    width: 42px;
+    height: 22px;
+    border-radius: 11px;
+    background-color: #2E3748;
+    border-width: 1px;
+    border-color: #424F66;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.zmui-switch-on {
+    background-color: var(--u-accent);
+    border-color: var(--u-accent);
+}
+
+.zmui-switch-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    background-color: #FFFFFF;
+}
+
+/* --- Settings Form Rows --- */
+.zmui-setting-row {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--u-divider);
+    min-width: 0;
+    flex-shrink: 1;
+}
+
+.zmui-setting-row-last {
+    border-bottom-width: 0;
+    padding-bottom: 2px;
+}
+
+.zmui-setting-label-col {
+    width: 204px;
+    flex-shrink: 0;
+    margin-right: 14px;
+}
+
+.zmui-setting-control-col {
+    flex-direction: column;
+    justify-content: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    width: auto;
+}
+
+.zmui-field-row {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    width: auto;
+}
+
+.zmui-flex-field {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    width: auto;
+}
+
+.zmui-setting-label {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: var(--u-text);
+}
+
+.zmui-setting-hint {
+    font-size: 11px;
+    color: var(--u-muted);
+    margin-top: 2px;
+    white-space: normal;
+}
+
+/* --- Selectable Mode / Preset Cards --- */
+.zmui-mode-card {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-left: 14px;
+    padding-right: 14px;
+    padding-top: 13px;
+    padding-bottom: 13px;
+    border-radius: 8px;
+    background-color: var(--u-surface);
+    border-width: 1px;
+    border-color: var(--u-border);
+    transition-property: background-color, border-color;
+    transition-duration: 0.14s;
+    transition-timing-function: ease-out;
+}
+
+.zmui-mode-card:hover {
+    border-color: var(--u-border-strong);
+    background-color: #1B222E;
+}
+
+.zmui-mode-card-selected {
+    background-color: var(--u-surface-sel);
+    border-width: 1.5px;
+    border-color: var(--u-accent);
+}
+
+.zmui-mode-card-selected:hover {
+    background-color: var(--u-surface-sel);
+    border-color: var(--u-accent-hover);
+}
+
+.zmui-mode-icon-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background-color: var(--u-elevated);
+    border-width: 1px;
+    border-color: var(--u-border);
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+    flex-shrink: 0;
+}
+
+.zmui-mode-card-selected .zmui-mode-icon-box {
+    background-color: var(--u-accent-soft);
+    border-color: var(--u-accent-border);
+}
+
+.zmui-mode-title {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: var(--u-text);
+}
+
+.zmui-mode-card-selected .zmui-mode-title {
+    color: #FFFFFF;
+}
+
+.zmui-mode-desc {
+    font-size: 11px;
+    color: var(--u-muted);
+    margin-top: 6px;
+    white-space: normal;
+}
+
+.zmui-mode-card-selected .zmui-mode-desc {
+    color: var(--u-text-2);
+}
+
+/* --- Zebra List Rows (Profiler / Linter / Migration) --- */
+.zmui-list-container {
+    border-radius: 8px;
+    background-color: var(--u-input);
+    border-width: 1px;
+    border-color: var(--u-border);
+    overflow: hidden;
+}
+
+.zmui-list-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 12px;
+    padding-right: 10px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--u-divider);
+    transition-property: background-color;
+    transition-duration: 0.1s;
+}
+
+.zmui-list-row-alt {
+    background-color: rgba(255, 255, 255, 0.015);
+}
+
+.zmui-list-row:hover {
+    background-color: rgba(59, 130, 246, 0.08);
+}
+
+.zmui-list-row-last {
+    border-bottom-width: 0;
+}
+
+/* --- Gradient Live Preview Strip --- */
+.zmui-gradient-preview {
+    height: 36px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: var(--u-border-strong);
+    overflow: hidden;
+    margin-top: 8px;
+}
+
+.zmui-gradient-swatch-mini {
+    height: 8px;
+    border-radius: 4px;
+    margin-top: 8px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* --- Health Circle Icon Badges --- */
+.zmui-health-badge-ok {
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    background-color: var(--u-success-soft);
+    border-width: 1px;
+    border-color: var(--u-success-border);
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+    flex-shrink: 0;
+}
+
+.zmui-health-badge-warn {
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    background-color: var(--u-warning-soft);
+    border-width: 1px;
+    border-color: var(--u-warning-border);
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+    flex-shrink: 0;
+}
+
+/* --- Dark Flat Overrides for Built-in Unity UI Toolkit Fields --- */
+.zmui-input {
+    height: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    min-width: 0;
+    flex-shrink: 1;
+    align-items: center;
+}
+
+.zmui-input .unity-base-field__input {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    width: auto;
+    height: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    background-color: var(--u-input);
+    border-width: 1px;
+    border-color: var(--u-border);
+    border-radius: 6px;
+    color: var(--u-text);
+    padding-left: 9px;
+    padding-right: 9px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 12px;
+}
+
+.zmui-input .unity-text-element {
+    -unity-text-align: middle-left;
+    align-self: center;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.zmui-input:focus .unity-base-field__input {
+    border-color: var(--u-accent);
+}
+
+.zmui-num-field {
+    width: 68px;
+    min-width: 68px;
+    max-width: 68px;
+    height: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.zmui-object-field {
+    height: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    min-width: 0;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    align-items: center;
+}
+
+.zmui-object-field .unity-object-field__input {
+    flex-direction: row;
+    align-items: center;
+    height: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    min-width: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    background-color: var(--u-input);
+    border-width: 1px;
+    border-color: var(--u-border);
+    border-radius: 6px;
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    color: var(--u-text);
+}
+
+.zmui-object-field:focus .unity-object-field__input {
+    border-color: var(--u-accent);
+}
+
+.zmui-object-field .unity-object-field-display {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    height: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-left: 6px;
+    padding-right: 6px;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.zmui-object-field .unity-object-field-display__icon {
+    width: 14px;
+    height: 14px;
+    min-width: 14px;
+    min-height: 14px;
+    max-width: 14px;
+    max-height: 14px;
+    align-self: center;
+    flex-shrink: 0;
+    margin-left: 0;
+    margin-right: 6px;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.zmui-object-field .unity-object-field-display__label {
+    align-self: center;
+    height: 100%;
+    -unity-text-align: middle-left;
+    font-size: 12px;
+    color: var(--u-text);
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.zmui-object-field .unity-object-field__selector {
+    align-self: center;
+    flex-shrink: 0;
+    margin-left: 2px;
+    margin-right: 4px;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.zmui-vector2-field {
+    height: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    min-width: 0;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    align-items: center;
+}
+
+.zmui-vector2-field > .unity-composite-field__input {
+    flex-direction: row;
+    align-items: center;
+    height: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.zmui-vector2-field .unity-composite-field__field-group {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    height: 30px;
+    min-height: 30px;
+}
+
+.zmui-vector2-field .unity-composite-field__field {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    height: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    margin-top: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    margin-right: 10px;
+}
+
+.zmui-vector2-field #unity-y-input {
+    margin-right: 0;
+}
+
+.zmui-vector2-field .unity-composite-field__field > .unity-base-field__label {
+    align-self: center;
+    height: 30px;
+    min-height: 30px;
+    min-width: 14px;
+    width: 14px;
+    flex-shrink: 0;
+    -unity-text-align: middle-center;
+    color: var(--u-text-2);
+    font-size: 12px;
+    -unity-font-style: bold;
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-left: 0;
+    margin-right: 6px;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.zmui-vector2-field .unity-composite-field__field > .unity-base-text-field__input {
+    flex-direction: row;
+    align-items: center;
+    height: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    background-color: var(--u-input);
+    border-width: 1px;
+    border-color: var(--u-border);
+    border-radius: 6px;
+    color: var(--u-text);
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 12px;
+}
+
+.zmui-vector2-field .unity-composite-field__field:focus > .unity-base-text-field__input {
+    border-color: var(--u-accent);
+}
+
+.zmui-vector2-field .unity-base-text-field__input > .unity-text-element {
+    -unity-text-align: middle-left;
+    align-self: center;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.zmui-gradient-field,
+.zmui-color-field {
+    height: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    min-width: 0;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    align-items: center;
+}
+
+.zmui-gradient-field .unity-base-field__input,
+.zmui-color-field .unity-base-field__input {
+    height: 28px;
+    min-height: 28px;
+    max-height: 28px;
+    align-items: center;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: var(--u-border);
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+/* --- Filled Progress Slider (Centered Knob + Left Blue Fill + Zero Dragger-Border) --- */
+.zmui-slider {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    width: auto;
+    height: 24px;
+    min-height: 24px;
+    margin-left: 0;
+    margin-right: 10px;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.zmui-slider .unity-base-slider__input {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    width: auto;
+    height: 24px;
+    min-height: 24px;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.zmui-slider #unity-drag-container {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    height: 24px;
+    min-height: 24px;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.zmui-slider #unity-tracker {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 6px;
+    margin-top: -3px;
+    border-radius: 3px;
+    background-color: #2A3342;
+    border-width: 0;
+    overflow: hidden;
+}
+
+.zm-slider-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    background-color: #2E91EE;
+    border-radius: 3px;
+    transition-property: background-color;
+    transition-duration: 0.12s;
+}
+
+.zmui-slider:hover .zm-slider-fill {
+    background-color: #3EA3FF;
+}
+
+.unity-base-slider #unity-dragger-border,
+.zmui-slider #unity-dragger-border {
+    display: none;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.zmui-slider #unity-dragger {
+    position: absolute;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    margin-top: -7px;
+    border-radius: 7px;
+    background-color: #FFFFFF;
+    border-width: 2px;
+    border-color: #2E91EE;
+    transition-property: border-color;
+    transition-duration: 0.12s;
+}
+
+.zmui-slider:hover #unity-dragger {
+    border-color: #3EA3FF;
+}

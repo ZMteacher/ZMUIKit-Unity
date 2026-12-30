@@ -22,18 +22,8 @@ namespace ZM.UIKit.Editor.FontTools
     /// </summary>
     public sealed class ZMTextGradientBakerWindow : EditorWindow
     {
-        private Gradient m_Gradient;
-        private int m_LutHeight = 32;
-        private bool m_VerticalGradient = true;
-        private TMP_FontAsset m_TargetFontAsset;
-        private ZMTextStylePreset m_OptionalStylePreset;
-        private Vector2 m_FaceUvSpeed = new Vector2(0f, 0f);
-        private string m_OutputFolder = "Assets/ZMUIKit_Generated/TextGradients";
-        private string m_PresetName = "ZMText_GoldMetal";
-        private string m_StatusMessage = "配置任意多色 Gradient，点击下方按钮一键烘焙 1×32 PNG LUT 与 TMP Material Preset（不翻倍顶点）。";
-        private Texture2D m_PreviewTex;
+        private readonly ZMTextGradientBakerView m_View = new ZMTextGradientBakerView();
 
-        [MenuItem("ZMUIKit/文字渐变 LUT 烘焙 (Text Gradient LUT Baker)", false, 61)]
         public static void OpenWindow()
         {
             var win = GetWindow<ZMTextGradientBakerWindow>("Text Gradient LUT Baker");
@@ -43,138 +33,17 @@ namespace ZM.UIKit.Editor.FontTools
 
         private void OnEnable()
         {
-            if (m_Gradient == null)
-            {
-                m_Gradient = CreatePresetGradient(ZMGradientPresetKind.ImperialGold3Stop);
-            }
-            RebuildPreviewTexture();
+            m_View.EnsureInitialized();
         }
 
         private void OnDisable()
         {
-            if (m_PreviewTex != null)
-            {
-                DestroyImmediate(m_PreviewTex);
-                m_PreviewTex = null;
-            }
+            m_View.Dispose();
         }
 
         private void OnGUI()
         {
-            EditorGUILayout.LabelField("ZMUIKit · 1×32 LUT 多色金属流光渐变字烘焙器", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
-                "通过 1×32 轻量 PNG LUT 绑定至 TMP Material Preset 的 _FaceTex 通道实现三色/五色金属流光字：" +
-                "不拆分网格、不翻倍顶点数，同预设文本 100% 合批。",
-                MessageType.Info);
-
-            EditorGUILayout.Space(4f);
-            EditorGUILayout.LabelField("快速商业流光预设", EditorStyles.miniBoldLabel);
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                if (GUILayout.Button("三色尊贵金")) ApplyPreset(ZMGradientPresetKind.ImperialGold3Stop, "ZMText_GoldMetal");
-                if (GUILayout.Button("五色传说烈焰")) ApplyPreset(ZMGradientPresetKind.LegendaryFlame5Stop, "ZMText_LegendFlame");
-                if (GUILayout.Button("五色赛博霓虹")) ApplyPreset(ZMGradientPresetKind.CyberNeon5Stop, "ZMText_CyberNeon");
-                if (GUILayout.Button("四色钛银金属")) ApplyPreset(ZMGradientPresetKind.SilverChrome4Stop, "ZMText_SilverChrome");
-            }
-
-            EditorGUILayout.Space(6f);
-            EditorGUI.BeginChangeCheck();
-            m_Gradient = EditorGUILayout.GradientField(new GUIContent("Gradient (多色色带)"), m_Gradient);
-            m_LutHeight = EditorGUILayout.IntPopup("LUT 采样精度", m_LutHeight, new[] { "1×16", "1×32 (推荐)", "1×64" }, new[] { 16, 32, 64 });
-            m_VerticalGradient = EditorGUILayout.Toggle(new GUIContent("纵向渐变 (上->下)", "默认开启生成 1×N 贴图；关闭生成 N×1 横向流光贴图"), m_VerticalGradient);
-            if (EditorGUI.EndChangeCheck())
-            {
-                RebuildPreviewTexture();
-            }
-
-            if (m_PreviewTex != null)
-            {
-                Rect previewRect = GUILayoutUtility.GetRect(120f, 36f, GUILayout.ExpandWidth(true));
-                EditorGUI.DrawPreviewTexture(previewRect, m_PreviewTex, null, ScaleMode.StretchToFill);
-            }
-
-            EditorGUILayout.Space(8f);
-            m_TargetFontAsset = (TMP_FontAsset)EditorGUILayout.ObjectField(
-                new GUIContent("Target TMP_FontAsset", "指定后自动基于该字体图集生成可直接赋给 ZMText 的 Material Preset"),
-                m_TargetFontAsset,
-                typeof(TMP_FontAsset),
-                false);
-            m_OptionalStylePreset = (ZMTextStylePreset)EditorGUILayout.ObjectField(
-                new GUIContent("Bind to StylePreset (可选)", "烘焙完成后自动绑定至该 ZMTextStylePreset.FontMaterialPreset"),
-                m_OptionalStylePreset,
-                typeof(ZMTextStylePreset),
-                false);
-            m_FaceUvSpeed = EditorGUILayout.Vector2Field(new GUIContent("Face UV Scroll Speed (流光速度)"), m_FaceUvSpeed);
-            m_OutputFolder = EditorGUILayout.TextField("Output Folder", m_OutputFolder);
-            m_PresetName = EditorGUILayout.TextField("Asset Base Name", m_PresetName);
-
-            EditorGUILayout.Space(10f);
-            if (GUILayout.Button("一键烘焙 1×32 LUT PNG + TMP Material Preset", GUILayout.Height(34f)))
-            {
-                ExecuteBake();
-            }
-
-            EditorGUILayout.Space(6f);
-            EditorGUILayout.HelpBox(m_StatusMessage, MessageType.None);
-        }
-
-        private void ApplyPreset(ZMGradientPresetKind kind, string defaultName)
-        {
-            m_Gradient = CreatePresetGradient(kind);
-            m_PresetName = defaultName;
-            RebuildPreviewTexture();
-        }
-
-        private void RebuildPreviewTexture()
-        {
-            if (m_PreviewTex != null)
-            {
-                DestroyImmediate(m_PreviewTex);
-            }
-
-            int w = m_VerticalGradient ? 1 : m_LutHeight;
-            int h = m_VerticalGradient ? m_LutHeight : 1;
-            m_PreviewTex = BakeGradientToTexture2D(m_Gradient, w, h, m_VerticalGradient);
-        }
-
-        private void ExecuteBake()
-        {
-            if (string.IsNullOrWhiteSpace(m_OutputFolder) || !m_OutputFolder.StartsWith("Assets", StringComparison.Ordinal))
-            {
-                m_StatusMessage = "错误：Output Folder 必须位于 Assets/ 目录下。";
-                return;
-            }
-
-            string safeName = string.IsNullOrWhiteSpace(m_PresetName) ? "ZMText_GradientLUT" : m_PresetName.Trim();
-            string pngAssetPath = $"{m_OutputFolder.TrimEnd('/')}/{safeName}_LUT.png";
-            string matAssetPath = m_TargetFontAsset != null
-                ? $"{m_OutputFolder.TrimEnd('/')}/{safeName}_MatPreset.mat"
-                : null;
-
-            BakeGradientLutAndMaterial(
-                m_Gradient,
-                pngAssetPath,
-                m_TargetFontAsset,
-                matAssetPath,
-                m_LutHeight,
-                m_VerticalGradient,
-                m_FaceUvSpeed,
-                m_OptionalStylePreset,
-                out Texture2D lutTex,
-                out Material matPreset);
-
-            if (matPreset != null)
-            {
-                EditorGUIUtility.PingObject(matPreset);
-                Selection.activeObject = matPreset;
-                m_StatusMessage = $"烘焙成功！LUT: {pngAssetPath} ({lutTex.width}×{lutTex.height}) | Material Preset: {matAssetPath}";
-            }
-            else if (lutTex != null)
-            {
-                EditorGUIUtility.PingObject(lutTex);
-                Selection.activeObject = lutTex;
-                m_StatusMessage = $"LUT PNG 烘焙成功：{pngAssetPath} ({lutTex.width}×{lutTex.height})。指定 Target TMP_FontAsset 可同步生成 Material Preset。";
-            }
+            m_View.DrawGUI();
         }
 
         /// <summary>
@@ -395,6 +264,165 @@ namespace ZM.UIKit.Editor.FontTools
                 }
 
                 AssetDatabase.SaveAssets();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Shared IMGUI workbench view reused by both <see cref="ZMTextGradientBakerWindow"/>
+    /// and the Asset Baker tab inside <see cref="ZMUIKitWindow"/>.
+    /// </summary>
+    internal sealed class ZMTextGradientBakerView : IDisposable
+    {
+        private Gradient m_Gradient;
+        private int m_LutHeight = 32;
+        private bool m_VerticalGradient = true;
+        private TMP_FontAsset m_TargetFontAsset;
+        private ZMTextStylePreset m_OptionalStylePreset;
+        private Vector2 m_FaceUvSpeed = new Vector2(0f, 0f);
+        private string m_OutputFolder = "Assets/ZMUIKit_Generated/TextGradients";
+        private string m_PresetName = "ZMText_GoldMetal";
+        private string m_StatusMessage = "配置任意多色 Gradient，点击下方按钮一键烘焙 1×32 PNG LUT 与 TMP Material Preset（不翻倍顶点）。";
+        private Texture2D m_PreviewTex;
+
+        public void EnsureInitialized()
+        {
+            if (m_Gradient == null)
+            {
+                m_Gradient = ZMTextGradientBakerWindow.CreatePresetGradient(ZMGradientPresetKind.ImperialGold3Stop);
+            }
+            if (m_PreviewTex == null)
+            {
+                RebuildPreviewTexture();
+            }
+        }
+
+        public void Dispose()
+        {
+            if (m_PreviewTex != null)
+            {
+                UnityEngine.Object.DestroyImmediate(m_PreviewTex);
+                m_PreviewTex = null;
+            }
+        }
+
+        public void DrawGUI()
+        {
+            EnsureInitialized();
+
+            EditorGUILayout.LabelField("ZMUIKit · 1×32 LUT 多色金属流光渐变字烘焙器", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(
+                "通过 1×32 轻量 PNG LUT 绑定至 TMP Material Preset 的 _FaceTex 通道实现三色/五色金属流光字：" +
+                "不拆分网格、不翻倍顶点数，同预设文本 100% 合批。",
+                MessageType.Info);
+
+            EditorGUILayout.Space(4f);
+            EditorGUILayout.LabelField("快速商业流光预设", EditorStyles.miniBoldLabel);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("三色尊贵金")) ApplyPreset(ZMGradientPresetKind.ImperialGold3Stop, "ZMText_GoldMetal");
+                if (GUILayout.Button("五色传说烈焰")) ApplyPreset(ZMGradientPresetKind.LegendaryFlame5Stop, "ZMText_LegendFlame");
+                if (GUILayout.Button("五色赛博霓虹")) ApplyPreset(ZMGradientPresetKind.CyberNeon5Stop, "ZMText_CyberNeon");
+                if (GUILayout.Button("四色钛银金属")) ApplyPreset(ZMGradientPresetKind.SilverChrome4Stop, "ZMText_SilverChrome");
+            }
+
+            EditorGUILayout.Space(6f);
+            EditorGUI.BeginChangeCheck();
+            m_Gradient = EditorGUILayout.GradientField(new GUIContent("Gradient (多色色带)"), m_Gradient);
+            m_LutHeight = EditorGUILayout.IntPopup("LUT 采样精度", m_LutHeight, new[] { "1×16", "1×32 (推荐)", "1×64" }, new[] { 16, 32, 64 });
+            m_VerticalGradient = EditorGUILayout.Toggle(new GUIContent("纵向渐变 (上->下)", "默认开启生成 1×N 贴图；关闭生成 N×1 横向流光贴图"), m_VerticalGradient);
+            if (EditorGUI.EndChangeCheck())
+            {
+                RebuildPreviewTexture();
+            }
+
+            if (m_PreviewTex != null)
+            {
+                Rect previewRect = GUILayoutUtility.GetRect(120f, 36f, GUILayout.ExpandWidth(true));
+                EditorGUI.DrawPreviewTexture(previewRect, m_PreviewTex, null, ScaleMode.StretchToFill);
+            }
+
+            EditorGUILayout.Space(8f);
+            m_TargetFontAsset = (TMP_FontAsset)EditorGUILayout.ObjectField(
+                new GUIContent("Target TMP_FontAsset", "指定后自动基于该字体图集生成可直接赋给 ZMText 的 Material Preset"),
+                m_TargetFontAsset,
+                typeof(TMP_FontAsset),
+                false);
+            m_OptionalStylePreset = (ZMTextStylePreset)EditorGUILayout.ObjectField(
+                new GUIContent("Bind to StylePreset (可选)", "烘焙完成后自动绑定至该 ZMTextStylePreset.FontMaterialPreset"),
+                m_OptionalStylePreset,
+                typeof(ZMTextStylePreset),
+                false);
+            m_FaceUvSpeed = EditorGUILayout.Vector2Field(new GUIContent("Face UV Scroll Speed (流光速度)"), m_FaceUvSpeed);
+            m_OutputFolder = EditorGUILayout.TextField("Output Folder", m_OutputFolder);
+            m_PresetName = EditorGUILayout.TextField("Asset Base Name", m_PresetName);
+
+            EditorGUILayout.Space(10f);
+            if (GUILayout.Button("一键烘焙 1×32 LUT PNG + TMP Material Preset", GUILayout.Height(34f)))
+            {
+                ExecuteBake();
+            }
+
+            EditorGUILayout.Space(6f);
+            EditorGUILayout.HelpBox(m_StatusMessage, MessageType.None);
+        }
+
+        private void ApplyPreset(ZMGradientPresetKind kind, string defaultName)
+        {
+            m_Gradient = ZMTextGradientBakerWindow.CreatePresetGradient(kind);
+            m_PresetName = defaultName;
+            RebuildPreviewTexture();
+        }
+
+        private void RebuildPreviewTexture()
+        {
+            if (m_PreviewTex != null)
+            {
+                UnityEngine.Object.DestroyImmediate(m_PreviewTex);
+            }
+
+            int w = m_VerticalGradient ? 1 : m_LutHeight;
+            int h = m_VerticalGradient ? m_LutHeight : 1;
+            m_PreviewTex = ZMTextGradientBakerWindow.BakeGradientToTexture2D(m_Gradient, w, h, m_VerticalGradient);
+        }
+
+        private void ExecuteBake()
+        {
+            if (string.IsNullOrWhiteSpace(m_OutputFolder) || !m_OutputFolder.StartsWith("Assets", StringComparison.Ordinal))
+            {
+                m_StatusMessage = "错误：Output Folder 必须位于 Assets/ 目录下。";
+                return;
+            }
+
+            string safeName = string.IsNullOrWhiteSpace(m_PresetName) ? "ZMText_GradientLUT" : m_PresetName.Trim();
+            string pngAssetPath = $"{m_OutputFolder.TrimEnd('/')}/{safeName}_LUT.png";
+            string matAssetPath = m_TargetFontAsset != null
+                ? $"{m_OutputFolder.TrimEnd('/')}/{safeName}_MatPreset.mat"
+                : null;
+
+            ZMTextGradientBakerWindow.BakeGradientLutAndMaterial(
+                m_Gradient,
+                pngAssetPath,
+                m_TargetFontAsset,
+                matAssetPath,
+                m_LutHeight,
+                m_VerticalGradient,
+                m_FaceUvSpeed,
+                m_OptionalStylePreset,
+                out Texture2D lutTex,
+                out Material matPreset);
+
+            if (matPreset != null)
+            {
+                EditorGUIUtility.PingObject(matPreset);
+                Selection.activeObject = matPreset;
+                m_StatusMessage = $"烘焙成功！LUT: {pngAssetPath} ({lutTex.width}×{lutTex.height}) | Material Preset: {matAssetPath}";
+            }
+            else if (lutTex != null)
+            {
+                EditorGUIUtility.PingObject(lutTex);
+                Selection.activeObject = lutTex;
+                m_StatusMessage = $"LUT PNG 烘焙成功：{pngAssetPath} ({lutTex.width}×{lutTex.height})。指定 Target TMP_FontAsset 可同步生成 Material Preset。";
             }
         }
     }

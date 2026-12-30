@@ -10,15 +10,8 @@ namespace ZM.UIKit.Editor
     /// </summary>
     public sealed class ZMUIKitMigrationWindow : EditorWindow
     {
-        private string m_TargetFolder = "Assets";
-        private bool m_UseSelectedAssets;
-        private bool m_IncludeScenes = true;
-        private readonly ZMMigrationOptions m_Options = new ZMMigrationOptions();
-        private readonly List<ZMMigrationAssetReport> m_LastReports = new List<ZMMigrationAssetReport>(32);
-        private Vector2 m_ScrollPos;
-        private string m_StatusMessage;
+        private readonly ZMUIKitMigrationView m_View = new ZMUIKitMigrationView();
 
-        [MenuItem("ZMUIKit/无损迁移向导 (Migration Wizard)", false, 41)]
         public static void OpenWindow()
         {
             ZMUIKitMigrationWindow win = GetWindow<ZMUIKitMigrationWindow>("ZMUIKit Migration Wizard");
@@ -27,6 +20,28 @@ namespace ZM.UIKit.Editor
         }
 
         private void OnGUI()
+        {
+            m_View.DrawGUI(useInternalScrollView: true);
+        }
+    }
+
+    /// <summary>
+    /// Shared IMGUI workbench view reused by both <see cref="ZMUIKitMigrationWindow"/>
+    /// and the Migration &amp; AI Skill tab inside <see cref="ZMUIKitWindow"/>.
+    /// </summary>
+    internal sealed class ZMUIKitMigrationView
+    {
+        private string m_TargetFolder = "Assets";
+        private bool m_UseSelectedAssets;
+        private bool m_IncludeScenes = true;
+        private readonly ZMMigrationOptions m_Options = new ZMMigrationOptions();
+        private readonly List<ZMMigrationAssetReport> m_LastReports = new List<ZMMigrationAssetReport>(32);
+        private Vector2 m_ScrollPos;
+        private string m_StatusMessage;
+
+        public event System.Action<string> OnStatusChanged;
+
+        public void DrawGUI(bool useInternalScrollView)
         {
             EditorGUILayout.LabelField("ZMUIKit Lossless Migration Wizard", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
@@ -81,7 +96,10 @@ namespace ZM.UIKit.Editor
             }
 
             EditorGUILayout.Space(6f);
-            m_ScrollPos = EditorGUILayout.BeginScrollView(m_ScrollPos);
+            if (useInternalScrollView)
+            {
+                m_ScrollPos = EditorGUILayout.BeginScrollView(m_ScrollPos);
+            }
             for (int i = 0; i < m_LastReports.Count; i++)
             {
                 ZMMigrationAssetReport rep = m_LastReports[i];
@@ -100,7 +118,10 @@ namespace ZM.UIKit.Editor
                     }
                 }
             }
-            EditorGUILayout.EndScrollView();
+            if (useInternalScrollView)
+            {
+                EditorGUILayout.EndScrollView();
+            }
         }
 
         private void ExecuteBatch(bool dryRun)
@@ -143,6 +164,7 @@ namespace ZM.UIKit.Editor
             m_StatusMessage = dryRun
                 ? $"Dry-Run Complete: scanned {paths.Count} assets, found {totalComponents} upgradable components across {affectedAssets} assets."
                 : $"Migration Complete: upgraded {totalComponents} components across {affectedAssets} assets.";
+            OnStatusChanged?.Invoke(m_StatusMessage);
         }
 
         private List<string> GatherAssetPaths()

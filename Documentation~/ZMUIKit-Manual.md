@@ -37,7 +37,7 @@
   - `ZMTextOutlineMode.OuterTwoPass` *(On-Demand 2-Pass)*: Layered "outline base + full face top" 2-Pass SDF shader (`Shaders/ZMTMP_SDF_Outer2Pass.shader`) with positive `_FaceDilate` compensation — explicitly selected by developers for cursive Arabic ligatures and tightly overlapping artistic display headings where 1-Pass adjacent glyph outlines would cut into neighboring faces.
   - Automatically synchronizes fallback `TMP_SubMeshUI` nodes (matching the selected 1-Pass or 2-Pass mode) while skipping Emoji sprite sub-meshes, and never mutates `font.material`.
 - **Zero-Vertex-Doubling `1×32` LUT Multi-Stop Metallic Gradient Text**:
-  - Open **`ZMUIKit -> 文字渐变 LUT 烘焙 (Text Gradient LUT Baker)`** to bake any 3-stop / 5-stop `Gradient` into a tiny `1×32` PNG LUT and generate a TMP `Material Preset` bound to `_FaceTex` (optional `_FaceUVSpeedX/Y` shimmer scroll).
+  - Open **`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 资产烘焙中心 -> 文字渐变 LUT 烘焙`** to bake any 3-stop / 5-stop `Gradient` into a tiny `1×32` PNG LUT and generate a TMP `Material Preset` bound to `_FaceTex` (optional `_FaceUVSpeedX/Y` shimmer scroll).
 - **Global Style Propagation**:
   - Select any `ZMTextStylePreset` asset and click **`Apply to Open Scenes & Prefabs`** in the Inspector to refresh all matching `ZMText` components in one click.
 
@@ -72,7 +72,7 @@
 - **`ZMRichTextLink` & `ZMMarquee`**: Overlay/Camera-aware `<link>` click handler with cooldown & audio SPI; auto-sleeping marquee that unregisters from `ZMUITickManager` when text fits viewport and supports RTL reverse scroll.
 - **`ZMPolygonImage`**: Zero-texture single-DrawCall (`1 VertexHelper` mesh, 0-GC) 3–12 sided attribute radar chart combining concentric spider-web rings, radial axis spokes, radial-gradient fill, vector outline, and animated `SetValues(...)`.
 - **`ZMEmojiButton` & `ZMText` `<zmbtn>` Inline Engine**: Inherits `ZMButton` (1.1x bounce, cooldown, ScrollRect pass-through, native `raycastPadding`) with `Capsule` (5 themes), `EmojiIcon` (auto `-10px` hit padding), and `Reaction` (`👍 12`, 0-GC `+1/-1` toggle) modes. Embed directly in `ZMText` via `<zmbtn id="team:88" emoji="🚀" style="primary">立即加入</zmbtn>` or `<zmbtn id="gift:01" emoji="🎁" mode="icon"/>` with wrapping-safe `<nobr>` anchors and zero-GC pooling.
-- **`ZMUIPrefabLinter`** (integrated in **`ZMUIKit -> UI 性能与规范巡检 (UI Profiler) -> 美术规范巡检 & 一键修复`**): Scans scenes and Prefab folders for non-standard `localScale`, non-zero `PosZ`, unbound/default `Arial`/`LiberationSans` fonts, and `Read/Write` or non-Sprite UI textures, with single-click and batch Undo-safe auto-fix.
+- **`ZMUIPrefabLinter`** (integrated in **`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 性能与规范巡检 -> 美术规范巡检 & 一键修复`**): Scans scenes and Prefab folders for non-standard `localScale`, non-zero `PosZ`, unbound/default `Arial`/`LiberationSans` fonts, and `Read/Write` or non-Sprite UI textures, with single-click and batch Undo-safe auto-fix.
 
 ---
 
@@ -80,7 +80,7 @@
 
 ### 3.1 Real-Time Raycast Hitbox Visualization (`ZMUIKitSettings` + `ZMRaycastHitboxOverlay`)
 - **Persistent Global Config (`Resources/ZMUIKit/ZMUIKitSettings.asset`)**:
-  - Toggle via top menu **`ZMUIKit -> Show Raycast Hitboxes (全局显示交互热区)`** or **`Project Settings -> ZMUIKit`**.
+  - Toggle via top menu **`ZM -> ZMUIKit -> 全局显示实时点击热区`**, **`ZM -> ZMUIKit -> 控制中心 (Control Center)`**, or **`Project Settings -> ZMUIKit`**.
   - Persisted directly in `Resources` so turning it ON in the Editor works identically across **EditMode Scene/Game View, PlayMode, and mobile device builds**; turning it OFF guarantees **0 mounted components, 0 CPU polling, 0 DrawCalls, and 0 GC**.
 - **One-Line Runtime Toggle API (for in-game GM / debug menus; zero hotkeys, zero multi-touch gestures)**:
   ```csharp
@@ -91,18 +91,23 @@
     - **Emerald green box + translucent green fill**: Valid interactive hitboxes (plus a crisp **white inner frame** showing original visual bounds whenever `raycastPadding != Vector4.zero`).
     - **Warning red box**: Redundant `raycastTarget == true` graphics with no interactive handler.
 
-### 3.2 `ZMUIProfiler` (`ZMUIKit -> UI 性能与规范巡检 (UI Profiler)`)
+### 3.2 `ZMUIProfiler` (`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 性能与规范巡检`)
 - **Raycast Auditor**: Synchronizes with `ZMUIKitSettings.ShowRaycastHitboxes` + one-click fix all redundant `RaycastTarget`s.
 - **GPU Overdraw Heatmap Preview**: One-click non-destructive preview using `Shaders/Debug/ZMUI_Overdraw.shader` (`Blend One One`) with 3-tier color legend (`1~2` Safe Teal-Green / `3~4` Warning Amber / `5+` Critical Bright Red), automatically restored on close or play-mode transition.
 - **Canvas Batch Break Analyzer**: Lists exact batch breaks (`MaterialMismatch`, `TextureMismatch`, `NonZeroLocalZ`, etc.) and top AABB overlap hotspots with direct Ping navigation.
 
 ### 3.3 Pre-Build Audit & Dynamic TMP Hygiene (`ZMTmpBuildPreprocessor`)
-- Runs automatically on Unity player builds (`IPreprocessBuildWithReport` / `IPostprocessBuildWithReport`) and manually via the **`运行打包前规范审计 (JSON)`** button inside **`ZMUIKit -> UI 性能与规范巡检 (UI Profiler)`**:
+- Runs automatically on Unity player builds (`IPreprocessBuildWithReport` / `IPostprocessBuildWithReport`) and manually via the **`运行打包前规范审计 (JSON)`** button inside **`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 性能与规范巡检`**:
   1. Clears preview glyph caches from Dynamic `TMP_FontAsset` assets before build and restores them afterward;
   2. Scans `ZMText.LocalizationKey` across Prefabs and loaded scenes;
   3. Verifies Emoji region-flag compliance on both `ZMEmoji_Lite` and scene/prefab `ZMText` nodes;
   4. Audits redundant `RaycastTarget` counts and ratios;
   5. Outputs structured JSON report to **`Logs/ZMUIKit-BuildAudit.json`**.
+
+### 3.4 Control Center & Automatic Lossless AI Rules Sync
+- **Top Menu (`ZM -> ZMUIKit`)**: Streamlined to 2 entries — **`ZM -> ZMUIKit -> 控制中心 (Control Center)`** (5 native UI Toolkit workspaces: `交互与热区` / `全球化与混排` / `性能与规范巡检` / `资产烘焙中心` / `迁移与 AI 技能`) and **`ZM -> ZMUIKit -> 全局显示实时点击热区`**.
+- **Automatic Lossless AI Sync (`ZMAISkillInstaller`)**: On UPM import or package version upgrade, automatically syncs `Skills~/zmuikit/` into `.agents/skills/zmuikit/` and `.claude/skills/zmuikit/`, and losslessly merges the managed `<!-- ZMUIKIT-AI-RULES -->` block into root `AGENTS.md` without touching host project rules or sibling packages. Manage, toggle auto-sync, or losslessly uninstall anytime under **`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能`**.
+- **UPM Installation URL**: `https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit` (optional `ZMUI v2.0` companion: `https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0`).
 
 ---
 

@@ -9,7 +9,8 @@
 - [AI Integration Spec & Blueprint Schema](AI-Integration-Spec.md): Component decision tree, anti-raw-YAML iron rule, full JSON Blueprint Schema v1.0, and `ZMUIKitAgentCLI` batchmode commands & JSON receipts.
 - [Developer Manual](ZMUIKit-Manual.md): End-to-end architecture overview, diagnostics, pre-build audit, and SPI integration guide.
 - [Full LLM Ingestion Bundle](llms-full.txt): Single-file complete API, red lines, JSON Blueprint schema, and recipes.
-- [Agent Skill Package](../Skills~/zmuikit/SKILL.md): Cross-platform progressive-disclosure skill (`Window -> ZMUIKit -> Install AI Skill to Project`).
+- [Agent Skill Package](../Skills~/zmuikit/SKILL.md): Cross-platform progressive-disclosure skill (auto-synced on import/upgrade to `AGENTS.md` + `.agents/skills/zmuikit/` + `.claude/skills/zmuikit/`; manage via `ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能`).
+- UPM Git URL: `https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit` (optional `ZMUI v2.0`: `https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0`).
 
 ## Component Selection Matrix (21 Runtime Components + `ZMUIFactory`)
 
@@ -53,5 +54,5 @@
   `-executeMethod ZM.UIKit.Editor.AI.ZMUIKitAgentCLI.AuditAsset -zmuikitAudit <Assets/...prefab> -zmuikitReport <report.json>`
 - **Render Offscreen GPU Preview PNG (omit `-nographics`)**:
   `-executeMethod ZM.UIKit.Editor.AI.ZMUIKitAgentCLI.RenderPreview -zmuikitPreview <Assets/...prefab> -zmuikitPng <out.png> -width 1920 -height 1080`
-- **Install Skill into Host Project**:
-  Menu `Window -> ZMUIKit -> Install AI Skill to Project (安装 AI 技能包)` or `ZM.UIKit.Editor.ZMAISkillInstaller.InstallSkillToProject()`.
+- **AI Rules & Skill Auto-Install & Fingerprint Hot-Sync**:
+  Automatically silently synced on UPM import/upgrade via `[InitializeOnLoadMethod]` (`ZMAISkillInstaller.TryAutoInstall()`, `.zm-skill-stamp` SHA-256 fingerprint `< 0.2ms` fast-path + missing-file self-heal) into `.agents/skills/zmuikit/`, `.claude/skills/zmuikit/`, and root `AGENTS.md` managed block (`<!-- ZMUIKIT-AI-RULES -->`). Manage/force re-sync/uninstall via **`ZM -> ZMUIKit -> 控制中心 (Control Center) -> 迁移与 AI 技能`** or `ZM.UIKit.Editor.ZMAISkillInstaller.InstallSkillToProject()`; disable in read-only CI via `ZM_DISABLE_AUTO_SKILL_INSTALL=1`.

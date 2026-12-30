@@ -434,6 +434,10 @@ namespace ZM.UIKit.Tests.Editor
                         Assert.IsTrue(File.Exists(full), $"Expected deployed skill file missing: {full}");
                     }
                 }
+                Assert.IsTrue(File.Exists(Path.Combine(tempProjectRoot, "AGENTS.md")), "AGENTS.md should be created/merged.");
+                string agentsMd = File.ReadAllText(Path.Combine(tempProjectRoot, "AGENTS.md"));
+                Assert.IsTrue(agentsMd.Contains(ZMAISkillInstaller.ManagedBeginMarker));
+                Assert.IsTrue(agentsMd.Contains(ZMAISkillInstaller.ManagedEndMarker));
             }
             finally
             {
@@ -441,6 +445,226 @@ namespace ZM.UIKit.Tests.Editor
                 {
                     Directory.Delete(tempProjectRoot, recursive: true);
                 }
+            }
+        }
+
+        [Test]
+        public void ZMAISkillInstaller_AutoSync_DeploysAllTargets_AndIsFingerprintIdempotent()
+        {
+            string tempProjectRoot = Path.Combine(Path.GetTempPath(), "zmuikit_autosync_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempProjectRoot);
+
+            try
+            {
+                ZMAISkillInstallResult first = ZMAISkillInstaller.TryAutoSyncForProject(
+                    tempProjectRoot,
+                    packageRootOverride: null,
+                    ignoreBatchMode: true,
+                    ignoreSelfRepoCheck: true);
+                Assert.IsTrue(first.Success, first.ErrorMessage);
+                Assert.IsFalse(first.SkippedUpToDate, "First auto-sync on clean project must deploy files.");
+                Assert.IsNotEmpty(first.SyncFingerprint);
+
+                string agentsSkill = Path.Combine(tempProjectRoot, ".agents", "skills", "zmuikit", "SKILL.md");
+                string claudeSkill = Path.Combine(tempProjectRoot, ".claude", "skills", "zmuikit", "SKILL.md");
+                string agentsMd = Path.Combine(tempProjectRoot, "AGENTS.md");
+                string settingsJson = Path.Combine(tempProjectRoot, "ProjectSettings", "ZMUIKitEditorSettings.json");
+
+                Assert.IsTrue(File.Exists(agentsSkill));
+                Assert.IsTrue(File.Exists(claudeSkill));
+                Assert.IsTrue(File.Exists(agentsMd));
+                Assert.IsTrue(File.Exists(settingsJson));
+
+                ZMAISkillProjectStatus status = ZMAISkillInstaller.GetProjectAiSyncStatus(tempProjectRoot);
+                Assert.IsTrue(status.IsFullyDeployed);
+                Assert.IsTrue(status.IsUpToDate);
+                Assert.IsTrue(status.AutoSyncEnabled);
+
+                // Shift timestamps backwards and re-run auto-sync: must skip with 0 disk writes
+                DateTime sentinelTime = DateTime.UtcNow.AddMinutes(-10);
+                File.SetLastWriteTimeUtc(agentsSkill, sentinelTime);
+                File.SetLastWriteTimeUtc(agentsMd, sentinelTime);
+                File.SetLastWriteTimeUtc(settingsJson, sentinelTime);
+
+                ZMAISkillInstallResult second = ZMAISkillInstaller.TryAutoSyncForProject(
+                    tempProjectRoot,
+                    packageRootOverride: null,
+                    ignoreBatchMode: true,
+                    ignoreSelfRepoCheck: true);
+                Assert.IsTrue(second.Success);
+                Assert.IsTrue(second.SkippedUpToDate, "Second auto-sync with identical fingerprint must skip.");
+                Assert.AreEqual(sentinelTime, File.GetLastWriteTimeUtc(agentsSkill), "Idempotent sync must not rewrite SKILL.md.");
+                Assert.AreEqual(sentinelTime, File.GetLastWriteTimeUtc(agentsMd), "Idempotent sync must not rewrite AGENTS.md.");
+                Assert.AreEqual(sentinelTime, File.GetLastWriteTimeUtc(settingsJson), "Idempotent sync must not rewrite settings json.");
+            }
+            finally
+            {
+                if (Directory.Exists(tempProjectRoot))
+                {
+                    Directory.Delete(tempProjectRoot, recursive: true);
+                }
+            }
+        }
+
+        [Test]
+        public void ZMAISkillInstaller_PackageUpgrade_UpdatesFilesAndCleansStaleArtifacts()
+        {
+            string tempProjectRoot = Path.Combine(Path.GetTempPath(), "zmuikit_upgrade_proj_" + Guid.NewGuid().ToString("N"));
+            string mockPkgRoot = Path.Combine(Path.GetTempPath(), "zmuikit_upgrade_pkg_" + Guid.NewGuid().ToString("N"));
+            string mockSkillDir = Path.Combine(mockPkgRoot, "Skills~", "zmuikit");
+            string mockRefDir = Path.Combine(mockSkillDir, "references");
+            Directory.CreateDirectory(tempProjectRoot);
+            Directory.CreateDirectory(mockRefDir);
+
+            try
+            {
+                File.WriteAllText(Path.Combine(mockPkgRoot, "package.json"), "{\"name\":\"com.zm.uikit\",\"version\":\"1.1.0\"}");
+                File.WriteAllText(Path.Combine(mockSkillDir, "SKILL.md"), "# ZMUIKit v1.1.0");
+                File.WriteAllText(Path.Combine(mockRefDir, "project-rules-snippet.md"), "## ZMUIKit Rules v1.1.0");
+                File.WriteAllText(Path.Combine(mockRefDir, "obsolete-v1.md"), "stale file to be removed in v1.2.0");
+
+                ZMAISkillInstallResult r1 = ZMAISkillInstaller.TryAutoSyncForProject(
+                    tempProjectRoot,
+                    packageRootOverride: mockPkgRoot,
+                    ignoreBatchMode: true,
+                    ignoreSelfRepoCheck: true);
+                Assert.IsTrue(r1.Success, r1.ErrorMessage);
+                Assert.IsFalse(r1.SkippedUpToDate);
+                Assert.IsTrue(File.Exists(Path.Combine(tempProjectRoot, ".agents", "skills", "zmuikit", "references", "obsolete-v1.md")));
+                Assert.IsTrue(File.Exists(Path.Combine(tempProjectRoot, ".claude", "skills", "zmuikit", "references", "obsolete-v1.md")));
+
+                // Upgrade mock package to v1.2.0 and remove obsolete-v1.md
+                File.WriteAllText(Path.Combine(mockPkgRoot, "package.json"), "{\"name\":\"com.zm.uikit\",\"version\":\"1.2.0\"}");
+                File.WriteAllText(Path.Combine(mockSkillDir, "SKILL.md"), "# ZMUIKit v1.2.0 Upgraded");
+                File.WriteAllText(Path.Combine(mockRefDir, "project-rules-snippet.md"), "## ZMUIKit Rules v1.2.0");
+                File.Delete(Path.Combine(mockRefDir, "obsolete-v1.md"));
+
+                ZMAISkillProjectStatus preUpgradeStatus = ZMAISkillInstaller.GetProjectAiSyncStatus(tempProjectRoot, mockPkgRoot);
+                Assert.IsTrue(preUpgradeStatus.IsFullyDeployed);
+                Assert.IsFalse(preUpgradeStatus.IsUpToDate, "Status must detect version/fingerprint change before upgrade sync.");
+
+                ZMAISkillInstallResult r2 = ZMAISkillInstaller.TryAutoSyncForProject(
+                    tempProjectRoot,
+                    packageRootOverride: mockPkgRoot,
+                    ignoreBatchMode: true,
+                    ignoreSelfRepoCheck: true);
+                Assert.IsTrue(r2.Success, r2.ErrorMessage);
+                Assert.IsFalse(r2.SkippedUpToDate);
+                Assert.AreNotEqual(r1.SyncFingerprint, r2.SyncFingerprint);
+                Assert.GreaterOrEqual(r2.DeletedStaleFileCount, 2, "Stale file must be cleaned from both .agents and .claude.");
+
+                Assert.IsFalse(File.Exists(Path.Combine(tempProjectRoot, ".agents", "skills", "zmuikit", "references", "obsolete-v1.md")));
+                Assert.IsFalse(File.Exists(Path.Combine(tempProjectRoot, ".claude", "skills", "zmuikit", "references", "obsolete-v1.md")));
+                StringAssert.Contains("v1.2.0 Upgraded", File.ReadAllText(Path.Combine(tempProjectRoot, ".agents", "skills", "zmuikit", "SKILL.md")));
+                StringAssert.Contains("ZMUIKit Rules v1.2.0", File.ReadAllText(Path.Combine(tempProjectRoot, "AGENTS.md")));
+            }
+            finally
+            {
+                if (Directory.Exists(tempProjectRoot)) Directory.Delete(tempProjectRoot, recursive: true);
+                if (Directory.Exists(mockPkgRoot)) Directory.Delete(mockPkgRoot, recursive: true);
+            }
+        }
+
+        [Test]
+        public void ZMAISkillInstaller_AutoSyncDisabled_SkipsAutoSync_ButManualSyncStillWorks()
+        {
+            string tempProjectRoot = Path.Combine(Path.GetTempPath(), "zmuikit_disabled_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempProjectRoot);
+
+            try
+            {
+                ZMAISkillInstaller.SetAutoSyncEnabled(false, tempProjectRoot);
+                Assert.IsFalse(ZMAISkillInstaller.GetAutoSyncEnabled(tempProjectRoot));
+
+                ZMAISkillInstallResult autoRes = ZMAISkillInstaller.TryAutoSyncForProject(
+                    tempProjectRoot,
+                    packageRootOverride: null,
+                    ignoreBatchMode: true,
+                    ignoreSelfRepoCheck: true);
+                Assert.IsTrue(autoRes.Success);
+                Assert.IsTrue(autoRes.SkippedUpToDate);
+                Assert.IsFalse(File.Exists(Path.Combine(tempProjectRoot, "AGENTS.md")));
+                Assert.IsFalse(Directory.Exists(Path.Combine(tempProjectRoot, ".agents")));
+
+                ZMAISkillInstallResult manualRes = ZMAISkillInstaller.InstallSkillToProject(tempProjectRoot, interactive: false);
+                Assert.IsTrue(manualRes.Success, manualRes.ErrorMessage);
+                Assert.IsTrue(File.Exists(Path.Combine(tempProjectRoot, "AGENTS.md")));
+                Assert.IsTrue(File.Exists(Path.Combine(tempProjectRoot, ".agents", "skills", "zmuikit", "SKILL.md")));
+                Assert.IsTrue(File.Exists(Path.Combine(tempProjectRoot, ".claude", "skills", "zmuikit", "SKILL.md")));
+            }
+            finally
+            {
+                if (Directory.Exists(tempProjectRoot)) Directory.Delete(tempProjectRoot, recursive: true);
+            }
+        }
+
+        [Test]
+        public void ZMAISkillInstaller_ThreePackageCoexistence_AndLosslessUninstall_PreservesAllOtherRules()
+        {
+            string tempProjectRoot = Path.Combine(Path.GetTempPath(), "zmuikit_coexist_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempProjectRoot);
+
+            try
+            {
+                string agentsMdPath = Path.Combine(tempProjectRoot, "AGENTS.md");
+                string hostAndSiblings =
+                    "# Host Custom Project Rules\n\n" +
+                    "- Always follow Studio XYZ naming conventions.\n\n" +
+                    "<!-- ZMDEBUGKIT-AI-RULES:BEGIN -->\n" +
+                    "## ZMDebugKit Unity Logging & Diagnostics Rules\n- Use ZM.DebugerKit.Log.\n" +
+                    "<!-- ZMDEBUGKIT-AI-RULES:END -->\n\n" +
+                    "<!-- ZMUI-AI-RULES:BEGIN -->\n" +
+                    "## ZMUI v2.0 Unity UI Rules\n- Call BindGeneratedComponents() in OnAwake.\n" +
+                    "<!-- ZMUI-AI-RULES:END -->\n";
+                File.WriteAllText(agentsMdPath, hostAndSiblings);
+
+                string siblingSkill = Path.Combine(tempProjectRoot, ".agents", "skills", "zmdebugkit", "SKILL.md");
+                Directory.CreateDirectory(Path.GetDirectoryName(siblingSkill));
+                File.WriteAllText(siblingSkill, "# Sibling ZMDebugKit Skill");
+
+                // 1. Deploy ZMUIKit alongside host rules + ZMDEBUGKIT + ZMUI
+                ZMAISkillInstallResult installRes = ZMAISkillInstaller.InstallSkillToProject(tempProjectRoot, interactive: false);
+                Assert.IsTrue(installRes.Success, installRes.ErrorMessage);
+
+                string merged = File.ReadAllText(agentsMdPath);
+                StringAssert.Contains("# Host Custom Project Rules", merged);
+                StringAssert.Contains("Studio XYZ naming conventions", merged);
+                StringAssert.Contains("<!-- ZMDEBUGKIT-AI-RULES:BEGIN -->", merged);
+                StringAssert.Contains("<!-- ZMUI-AI-RULES:BEGIN -->", merged);
+                StringAssert.Contains(ZMAISkillInstaller.ManagedBeginMarker, merged);
+                StringAssert.Contains(ZMAISkillInstaller.ManagedEndMarker, merged);
+
+                // 2. Lossless uninstall removes only ZMUIKit files and block
+                ZMAISkillUninstallResult uninstallRes = ZMAISkillInstaller.UninstallFromProject(tempProjectRoot, interactive: false);
+                Assert.IsTrue(uninstallRes.Success, uninstallRes.ErrorMessage);
+                Assert.IsTrue(uninstallRes.AgentsMarkdownUpdated);
+                Assert.IsFalse(uninstallRes.AgentsMarkdownDeleted);
+                Assert.IsFalse(Directory.Exists(Path.Combine(tempProjectRoot, ".agents", "skills", "zmuikit")));
+                Assert.IsFalse(Directory.Exists(Path.Combine(tempProjectRoot, ".claude", "skills", "zmuikit")));
+                Assert.IsTrue(File.Exists(siblingSkill), "Sibling package skill must never be deleted.");
+
+                string afterUninstall = File.ReadAllText(agentsMdPath);
+                StringAssert.Contains("# Host Custom Project Rules", afterUninstall);
+                StringAssert.Contains("Studio XYZ naming conventions", afterUninstall);
+                StringAssert.Contains("<!-- ZMDEBUGKIT-AI-RULES:BEGIN -->", afterUninstall);
+                StringAssert.Contains("<!-- ZMUI-AI-RULES:BEGIN -->", afterUninstall);
+                Assert.IsFalse(afterUninstall.Contains(ZMAISkillInstaller.ManagedBeginMarker));
+                Assert.IsFalse(afterUninstall.Contains(ZMAISkillInstaller.ManagedEndMarker));
+
+                // 3. Uninstall on a clean ZMUIKit-only project deletes AGENTS.md and prunes empty .agents/.claude dirs
+                string soloRoot = Path.Combine(tempProjectRoot, "solo");
+                Directory.CreateDirectory(soloRoot);
+                Assert.IsTrue(ZMAISkillInstaller.InstallSkillToProject(soloRoot, interactive: false).Success);
+                ZMAISkillUninstallResult soloUninstall = ZMAISkillInstaller.UninstallFromProject(soloRoot, interactive: false);
+                Assert.IsTrue(soloUninstall.Success);
+                Assert.IsTrue(soloUninstall.AgentsMarkdownDeleted);
+                Assert.IsFalse(File.Exists(Path.Combine(soloRoot, "AGENTS.md")));
+                Assert.IsFalse(Directory.Exists(Path.Combine(soloRoot, ".agents")));
+                Assert.IsFalse(Directory.Exists(Path.Combine(soloRoot, ".claude")));
+            }
+            finally
+            {
+                if (Directory.Exists(tempProjectRoot)) Directory.Delete(tempProjectRoot, recursive: true);
             }
         }
 

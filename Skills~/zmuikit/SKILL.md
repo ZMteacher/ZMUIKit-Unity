@@ -63,7 +63,13 @@ description: "ZMUIKit (com.zm.uikit) Unity commercial UI component suite expert.
    ```
    用多模态视觉读取 `Temp/preview.png`，核验排版、字号、圆角、描边与留白。
 
-## 4. 按需查阅参考文档（Progressive Disclosure）
+## 4. 编辑器入口、自动热同步与 UPM 信息
+
+- **零点击自动安装与 SHA-256 指纹热同步**：导入 `com.zm.uikit` 并打开 Unity 后，`ZMAISkillInstaller` 通过 `[InitializeOnLoadMethod]` 纯 `System.IO` 自动无损同步至 `.agents/skills/zmuikit/`、`.claude/skills/zmuikit/`（含 `.zm-skill-stamp` 版本+SHA-256 指纹，无变化时 `< 0.2ms` 短路、0 写入/0 日志，缺失自动自愈）及 `AGENTS.md` 受管区块（`<!-- ZMUIKIT-AI-RULES -->`）；只读 CI 可设 `ZM_DISABLE_AUTO_SKILL_INSTALL=1`（或 `true`）跳过。
+- **顶部主菜单**：`ZM -> ZMUIKit -> 控制中心 (Control Center)`（五大原生 UI Toolkit 页签：交互与热区 / 全球化与混排 / 性能与规范巡检 / 资产烘焙中心 / 迁移与 AI 技能）与 `ZM -> ZMUIKit -> 全局显示实时点击热区`；Hierarchy 右键创建：`GameObject -> ZMUIKit/...`。
+- **UPM 安装地址**：`https://github.com/ZMteacher/ZMUIKit-Unity.git?path=/Packages/com.zm.uikit`（联动 `ZMUI v2.0`：`https://github.com/ZMteacher/ZMUI-Unity-Framework.git?path=/Packages/com.zm.ui#2.0`）。
+
+## 5. 按需查阅参考文档（Progressive Disclosure）
 
 - **全量精确 API 与 `[SerializeField]` 私有字段字典**：`references/components-api.md`
 - **配合 `ZMUI 2.0` (`com.zm.ui`) 窗口代码生成与生命周期 SOP**：`references/zmui-v2-workflow.md`

@@ -113,20 +113,8 @@ namespace ZM.UIKit.Editor.FontTools
     /// </summary>
     public sealed class ZMFontAssetBakerWindow : EditorWindow
     {
-        private UnityEngine.Font m_SourceFont;
-        private ZMFontBakePreset m_Preset = ZMFontBakePreset.CjkDynamic;
-        private ZMFontBakeOptions m_Options = ZMFontBakeOptions.FromPreset(ZMFontBakePreset.CjkDynamic);
-        private string m_OutputAssetPath = "Assets/Fonts/MyGame_CJK_SDF.asset";
-        private string m_LastStatusMessage = "选择源字体 (.ttf / .otf) 与预设模板，点击下方按钮一键烘焙商业级 TMP 字体资产。";
+        private readonly ZMFontAssetBakerView m_View = new ZMFontAssetBakerView();
 
-        // Batch Font Replacer section
-        private TMP_FontAsset m_ReplaceOldFont;
-        private TMP_FontAsset m_ReplaceNewFont;
-        private string m_ReplaceTargetFolder = "Assets";
-        private bool m_ReplaceInOpenScenes = true;
-        private Vector2 m_ScrollPos;
-
-        [MenuItem("ZMUIKit/字体资产烘焙 (Font Asset Baker)", false, 60)]
         public static void ShowWindow()
         {
             var win = GetWindow<ZMFontAssetBakerWindow>("ZMUIKit Font Baker");
@@ -143,17 +131,7 @@ namespace ZM.UIKit.Editor.FontTools
             UnityEngine.Font selectedFont = Selection.activeObject as UnityEngine.Font;
             if (selectedFont != null)
             {
-                win.m_SourceFont = selectedFont;
-                string srcPath = AssetDatabase.GetAssetPath(selectedFont);
-                string dir = Path.GetDirectoryName(srcPath)?.Replace('\\', '/') ?? "Assets";
-                string baseName = Path.GetFileNameWithoutExtension(srcPath);
-                win.m_OutputAssetPath = $"{dir}/{baseName}_SDF.asset";
-
-                if (baseName.IndexOf("Arabic", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    win.m_Preset = ZMFontBakePreset.ArabicStaticSeamless;
-                    win.m_Options = ZMFontBakeOptions.FromPreset(win.m_Preset);
-                }
+                win.m_View.BindSourceFont(selectedFont);
             }
 
             win.Show();
@@ -172,135 +150,10 @@ namespace ZM.UIKit.Editor.FontTools
 
         private void OnGUI()
         {
-            m_ScrollPos = EditorGUILayout.BeginScrollView(m_ScrollPos);
-
-            EditorGUILayout.LabelField("ZMUIKit · 商业级多语种 TMP 字体防坑烘焙器", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
-                "内置四大防坑预设：自动持久化 Material/Atlas 子资产、强制 faceInfo.scale=1、净化默认材质、阿语连笔无缝重叠校准，告别换字体踩坑。",
-                MessageType.Info);
-
-            EditorGUILayout.Space(6f);
-
-            // 1. Source Font & Preset
-            EditorGUI.BeginChangeCheck();
-            m_SourceFont = (UnityEngine.Font)EditorGUILayout.ObjectField(
-                new GUIContent("Source Font (.ttf / .otf)"),
-                m_SourceFont,
-                typeof(UnityEngine.Font),
-                false);
-            if (EditorGUI.EndChangeCheck() && m_SourceFont != null)
-            {
-                string srcPath = AssetDatabase.GetAssetPath(m_SourceFont);
-                if (!string.IsNullOrEmpty(srcPath))
-                {
-                    string dir = Path.GetDirectoryName(srcPath)?.Replace('\\', '/') ?? "Assets";
-                    string baseName = Path.GetFileNameWithoutExtension(srcPath);
-                    m_OutputAssetPath = $"{dir}/{baseName}_SDF.asset";
-                }
-            }
-
-            EditorGUI.BeginChangeCheck();
-            m_Preset = (ZMFontBakePreset)EditorGUILayout.EnumPopup(new GUIContent("Preset Template (预设模板)"), m_Preset);
-            if (EditorGUI.EndChangeCheck())
-            {
-                m_Options = ZMFontBakeOptions.FromPreset(m_Preset);
-            }
-
-            DrawPresetDescription(m_Preset);
-
-            // 2. Output path & customizable parameters
-            EditorGUILayout.Space(4f);
-            EditorGUILayout.BeginHorizontal();
-            m_OutputAssetPath = EditorGUILayout.TextField(new GUIContent("Output Asset Path"), m_OutputAssetPath);
-            if (GUILayout.Button("Browse", GUILayout.Width(68f)))
-            {
-                string picked = EditorUtility.SaveFilePanelInProject(
-                    "Save TMP Font Asset",
-                    Path.GetFileNameWithoutExtension(m_OutputAssetPath),
-                    "asset",
-                    "Choose destination for baked TMP_FontAsset");
-                if (!string.IsNullOrEmpty(picked)) m_OutputAssetPath = picked;
-            }
-            EditorGUILayout.EndHorizontal();
-
-            EditorGUILayout.Space(4f);
-            EditorGUILayout.LabelField("烘焙参数（已按预设自动配好，可微调）", EditorStyles.miniBoldLabel);
-            m_Options.SamplingPointSize = EditorGUILayout.IntSlider("Sampling Point Size", m_Options.SamplingPointSize, 20, 128);
-            m_Options.Padding = EditorGUILayout.IntSlider("SDF Padding (~10%)", m_Options.Padding, 2, 16);
-            m_Options.AtlasWidth = EditorGUILayout.IntPopup("Atlas Width", m_Options.AtlasWidth, new[] { "512", "1024", "2048", "4096" }, new[] { 512, 1024, 2048, 4096 });
-            m_Options.AtlasHeight = EditorGUILayout.IntPopup("Atlas Height", m_Options.AtlasHeight, new[] { "512", "1024", "2048", "4096" }, new[] { 512, 1024, 2048, 4096 });
-            m_Options.IsDynamic = EditorGUILayout.Toggle("Dynamic Population Mode", m_Options.IsDynamic);
-            m_Options.EnableMultiAtlas = EditorGUILayout.Toggle("Multi-Atlas Textures", m_Options.EnableMultiAtlas);
-            if (m_Options.IsDynamic)
-            {
-                m_Options.ClearDynamicDataOnBuild = EditorGUILayout.Toggle("Clear Dynamic Data On Build", m_Options.ClearDynamicDataOnBuild);
-            }
-
-            if (m_Preset == ZMFontBakePreset.ArabicStaticSeamless)
-            {
-                m_Options.ArabicCursiveOverlapPx = EditorGUILayout.Slider(
-                    new GUIContent("Cursive Overlap Calibration (px)", "微调阿语 Presentation Forms-B 连笔字形的 horizontalAdvance，消除 1-2px SDF 接缝。"),
-                    m_Options.ArabicCursiveOverlapPx, 0f, 4f);
-            }
-
-            if (m_Preset == ZMFontBakePreset.ProjectScanStatic)
-            {
-                m_Options.ScanRootFolder = EditorGUILayout.TextField(new GUIContent("Scan Root Folder"), m_Options.ScanRootFolder);
-            }
-
-            m_Options.ExtraCustomChars = EditorGUILayout.TextField(new GUIContent("Extra Custom Characters (可选)"), m_Options.ExtraCustomChars);
-
-            EditorGUILayout.Space(8f);
-            using (new EditorGUI.DisabledScope(m_SourceFont == null || string.IsNullOrEmpty(m_OutputAssetPath)))
-            {
-                GUI.backgroundColor = new Color(0.22f, 0.56f, 0.96f);
-                if (GUILayout.Button("一键烘焙 Commercial TMP_FontAsset", GUILayout.Height(36f)))
-                {
-                    try
-                    {
-                        TMP_FontAsset baked = BakeFontAsset(m_SourceFont, m_OutputAssetPath, m_Options);
-                        if (baked != null)
-                        {
-                            m_ReplaceNewFont = baked;
-                            Selection.activeObject = baked;
-                            EditorGUIUtility.PingObject(baked);
-                            m_LastStatusMessage = $"烘焙成功！输出：{m_OutputAssetPath}（字形数={baked.characterTable.Count}，图集数={baked.atlasTextures?.Length ?? 0}，材质与贴图子资产已校验持久化）";
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        m_LastStatusMessage = "烘焙失败：" + ex.Message;
-                        Debug.LogException(ex);
-                    }
-                }
-                GUI.backgroundColor = Color.white;
-            }
-
-            EditorGUILayout.HelpBox(m_LastStatusMessage, MessageType.None);
-
-            // 3. Batch Replace Old Font -> New Font Tool
-            EditorGUILayout.Space(12f);
-            EditorGUILayout.LabelField("快捷工具 · 一键批量替换场景 / 预制体旧字体", EditorStyles.boldLabel);
-            m_ReplaceOldFont = (TMP_FontAsset)EditorGUILayout.ObjectField("Old TMP_FontAsset (待替换旧字体)", m_ReplaceOldFont, typeof(TMP_FontAsset), false);
-            m_ReplaceNewFont = (TMP_FontAsset)EditorGUILayout.ObjectField("New TMP_FontAsset (目标新字体)", m_ReplaceNewFont, typeof(TMP_FontAsset), false);
-            m_ReplaceTargetFolder = EditorGUILayout.TextField("Target Prefab/Scene Folder", m_ReplaceTargetFolder);
-            m_ReplaceInOpenScenes = EditorGUILayout.Toggle("Include Currently Open Scenes", m_ReplaceInOpenScenes);
-
-            using (new EditorGUI.DisabledScope(m_ReplaceOldFont == null || m_ReplaceNewFont == null || m_ReplaceOldFont == m_ReplaceNewFont))
-            {
-                GUI.backgroundColor = new Color(0.16f, 0.72f, 0.42f);
-                if (GUILayout.Button("一键批量替换所有 ZMText / TMP_Text 字体引用", GUILayout.Height(30f)))
-                {
-                    int replaced = BatchReplaceFont(m_ReplaceOldFont, m_ReplaceNewFont, m_ReplaceTargetFolder, m_ReplaceInOpenScenes);
-                    m_LastStatusMessage = $"批量替换完成：共替换 {replaced} 个 ZMText / TMP_Text 组件（{m_ReplaceOldFont.name} -> {m_ReplaceNewFont.name}）。";
-                }
-                GUI.backgroundColor = Color.white;
-            }
-
-            EditorGUILayout.EndScrollView();
+            m_View.DrawGUI(useInternalScrollView: true);
         }
 
-        private static void DrawPresetDescription(ZMFontBakePreset preset)
+        internal static void DrawPresetDescription(ZMFontBakePreset preset)
         {
             string desc;
             switch (preset)
@@ -649,6 +502,174 @@ namespace ZM.UIKit.Editor.FontTools
                 {
                     // Skip transient unreadable files
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Shared IMGUI workbench view reused by both <see cref="ZMFontAssetBakerWindow"/>
+    /// and the Asset Baker tab inside <see cref="ZMUIKitWindow"/>.
+    /// </summary>
+    internal sealed class ZMFontAssetBakerView
+    {
+        private UnityEngine.Font m_SourceFont;
+        private ZMFontBakePreset m_Preset = ZMFontBakePreset.CjkDynamic;
+        private ZMFontBakeOptions m_Options = ZMFontBakeOptions.FromPreset(ZMFontBakePreset.CjkDynamic);
+        private string m_OutputAssetPath = "Assets/Fonts/MyGame_CJK_SDF.asset";
+        private string m_LastStatusMessage = "选择源字体 (.ttf / .otf) 与预设模板，点击下方按钮一键烘焙商业级 TMP 字体资产。";
+
+        private TMP_FontAsset m_ReplaceOldFont;
+        private TMP_FontAsset m_ReplaceNewFont;
+        private string m_ReplaceTargetFolder = "Assets";
+        private bool m_ReplaceInOpenScenes = true;
+        private Vector2 m_ScrollPos;
+
+        public void BindSourceFont(UnityEngine.Font selectedFont)
+        {
+            if (selectedFont == null) return;
+            m_SourceFont = selectedFont;
+            string srcPath = AssetDatabase.GetAssetPath(selectedFont);
+            string dir = Path.GetDirectoryName(srcPath)?.Replace('\\', '/') ?? "Assets";
+            string baseName = Path.GetFileNameWithoutExtension(srcPath);
+            m_OutputAssetPath = $"{dir}/{baseName}_SDF.asset";
+
+            if (baseName.IndexOf("Arabic", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                m_Preset = ZMFontBakePreset.ArabicStaticSeamless;
+                m_Options = ZMFontBakeOptions.FromPreset(m_Preset);
+            }
+        }
+
+        public void DrawGUI(bool useInternalScrollView)
+        {
+            if (useInternalScrollView)
+            {
+                m_ScrollPos = EditorGUILayout.BeginScrollView(m_ScrollPos);
+            }
+
+            EditorGUILayout.LabelField("ZMUIKit · 商业级多语种 TMP 字体防坑烘焙器", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(
+                "内置四大防坑预设：自动持久化 Material/Atlas 子资产、强制 faceInfo.scale=1、净化默认材质、阿语连笔无缝重叠校准，告别换字体踩坑。",
+                MessageType.Info);
+
+            EditorGUILayout.Space(6f);
+
+            EditorGUI.BeginChangeCheck();
+            m_SourceFont = (UnityEngine.Font)EditorGUILayout.ObjectField(
+                new GUIContent("Source Font (.ttf / .otf)"),
+                m_SourceFont,
+                typeof(UnityEngine.Font),
+                false);
+            if (EditorGUI.EndChangeCheck() && m_SourceFont != null)
+            {
+                string srcPath = AssetDatabase.GetAssetPath(m_SourceFont);
+                if (!string.IsNullOrEmpty(srcPath))
+                {
+                    string dir = Path.GetDirectoryName(srcPath)?.Replace('\\', '/') ?? "Assets";
+                    string baseName = Path.GetFileNameWithoutExtension(srcPath);
+                    m_OutputAssetPath = $"{dir}/{baseName}_SDF.asset";
+                }
+            }
+
+            EditorGUI.BeginChangeCheck();
+            m_Preset = (ZMFontBakePreset)EditorGUILayout.EnumPopup(new GUIContent("Preset Template (预设模板)"), m_Preset);
+            if (EditorGUI.EndChangeCheck())
+            {
+                m_Options = ZMFontBakeOptions.FromPreset(m_Preset);
+            }
+
+            ZMFontAssetBakerWindow.DrawPresetDescription(m_Preset);
+
+            EditorGUILayout.Space(4f);
+            EditorGUILayout.BeginHorizontal();
+            m_OutputAssetPath = EditorGUILayout.TextField(new GUIContent("Output Asset Path"), m_OutputAssetPath);
+            if (GUILayout.Button("Browse", GUILayout.Width(68f)))
+            {
+                string picked = EditorUtility.SaveFilePanelInProject(
+                    "Save TMP Font Asset",
+                    Path.GetFileNameWithoutExtension(m_OutputAssetPath),
+                    "asset",
+                    "Choose destination for baked TMP_FontAsset");
+                if (!string.IsNullOrEmpty(picked)) m_OutputAssetPath = picked;
+            }
+            EditorGUILayout.EndHorizontal();
+
+            EditorGUILayout.Space(4f);
+            EditorGUILayout.LabelField("烘焙参数（已按预设自动配好，可微调）", EditorStyles.miniBoldLabel);
+            m_Options.SamplingPointSize = EditorGUILayout.IntSlider("Sampling Point Size", m_Options.SamplingPointSize, 20, 128);
+            m_Options.Padding = EditorGUILayout.IntSlider("SDF Padding (~10%)", m_Options.Padding, 2, 16);
+            m_Options.AtlasWidth = EditorGUILayout.IntPopup("Atlas Width", m_Options.AtlasWidth, new[] { "512", "1024", "2048", "4096" }, new[] { 512, 1024, 2048, 4096 });
+            m_Options.AtlasHeight = EditorGUILayout.IntPopup("Atlas Height", m_Options.AtlasHeight, new[] { "512", "1024", "2048", "4096" }, new[] { 512, 1024, 2048, 4096 });
+            m_Options.IsDynamic = EditorGUILayout.Toggle("Dynamic Population Mode", m_Options.IsDynamic);
+            m_Options.EnableMultiAtlas = EditorGUILayout.Toggle("Multi-Atlas Textures", m_Options.EnableMultiAtlas);
+            if (m_Options.IsDynamic)
+            {
+                m_Options.ClearDynamicDataOnBuild = EditorGUILayout.Toggle("Clear Dynamic Data On Build", m_Options.ClearDynamicDataOnBuild);
+            }
+
+            if (m_Preset == ZMFontBakePreset.ArabicStaticSeamless)
+            {
+                m_Options.ArabicCursiveOverlapPx = EditorGUILayout.Slider(
+                    new GUIContent("Cursive Overlap Calibration (px)", "微调阿语 Presentation Forms-B 连笔字形的 horizontalAdvance，消除 1-2px SDF 接缝。"),
+                    m_Options.ArabicCursiveOverlapPx, 0f, 4f);
+            }
+
+            if (m_Preset == ZMFontBakePreset.ProjectScanStatic)
+            {
+                m_Options.ScanRootFolder = EditorGUILayout.TextField(new GUIContent("Scan Root Folder"), m_Options.ScanRootFolder);
+            }
+
+            m_Options.ExtraCustomChars = EditorGUILayout.TextField(new GUIContent("Extra Custom Characters (可选)"), m_Options.ExtraCustomChars);
+
+            EditorGUILayout.Space(8f);
+            using (new EditorGUI.DisabledScope(m_SourceFont == null || string.IsNullOrEmpty(m_OutputAssetPath)))
+            {
+                GUI.backgroundColor = new Color(0.22f, 0.56f, 0.96f);
+                if (GUILayout.Button("一键烘焙 Commercial TMP_FontAsset", GUILayout.Height(36f)))
+                {
+                    try
+                    {
+                        TMP_FontAsset baked = ZMFontAssetBakerWindow.BakeFontAsset(m_SourceFont, m_OutputAssetPath, m_Options);
+                        if (baked != null)
+                        {
+                            m_ReplaceNewFont = baked;
+                            Selection.activeObject = baked;
+                            EditorGUIUtility.PingObject(baked);
+                            m_LastStatusMessage = $"烘焙成功！输出：{m_OutputAssetPath}（字形数={baked.characterTable.Count}，图集数={baked.atlasTextures?.Length ?? 0}，材质与贴图子资产已校验持久化）";
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        m_LastStatusMessage = "烘焙失败：" + ex.Message;
+                        Debug.LogException(ex);
+                    }
+                }
+                GUI.backgroundColor = Color.white;
+            }
+
+            EditorGUILayout.HelpBox(m_LastStatusMessage, MessageType.None);
+
+            EditorGUILayout.Space(12f);
+            EditorGUILayout.LabelField("快捷工具 · 一键批量替换场景 / 预制体旧字体", EditorStyles.boldLabel);
+            m_ReplaceOldFont = (TMP_FontAsset)EditorGUILayout.ObjectField("Old TMP_FontAsset (待替换旧字体)", m_ReplaceOldFont, typeof(TMP_FontAsset), false);
+            m_ReplaceNewFont = (TMP_FontAsset)EditorGUILayout.ObjectField("New TMP_FontAsset (目标新字体)", m_ReplaceNewFont, typeof(TMP_FontAsset), false);
+            m_ReplaceTargetFolder = EditorGUILayout.TextField("Target Prefab/Scene Folder", m_ReplaceTargetFolder);
+            m_ReplaceInOpenScenes = EditorGUILayout.Toggle("Include Currently Open Scenes", m_ReplaceInOpenScenes);
+
+            using (new EditorGUI.DisabledScope(m_ReplaceOldFont == null || m_ReplaceNewFont == null || m_ReplaceOldFont == m_ReplaceNewFont))
+            {
+                GUI.backgroundColor = new Color(0.16f, 0.72f, 0.42f);
+                if (GUILayout.Button("一键批量替换所有 ZMText / TMP_Text 字体引用", GUILayout.Height(30f)))
+                {
+                    int replaced = ZMFontAssetBakerWindow.BatchReplaceFont(m_ReplaceOldFont, m_ReplaceNewFont, m_ReplaceTargetFolder, m_ReplaceInOpenScenes);
+                    m_LastStatusMessage = $"批量替换完成：共替换 {replaced} 个 ZMText / TMP_Text 组件（{m_ReplaceOldFont.name} -> {m_ReplaceNewFont.name}）。";
+                }
+                GUI.backgroundColor = Color.white;
+            }
+
+            if (useInternalScrollView)
+            {
+                EditorGUILayout.EndScrollView();
             }
         }
     }
