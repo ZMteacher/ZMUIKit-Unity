@@ -565,6 +565,95 @@ namespace ZM.UIKit.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator ZMText_InlineZmbtnButtons_ActivateFromHiddenTab_VisibleBoundsRenderedAndClickable()
+        {
+            ZMUITickManager.ResetStatics();
+            var canvasGo = new GameObject("ZMTextInlineBtnCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            TMP_FontAsset font = CreatePlayModeTestFont();
+
+            try
+            {
+                // Start with hidden tab panel (mirrors Tab 3 PanelExtensions starting inactive)
+                var tabPanel = new GameObject("HiddenTabPanel", typeof(RectTransform));
+                tabPanel.transform.SetParent(canvasGo.transform, false);
+                tabPanel.SetActive(false);
+
+                var chatGo = new GameObject("InlineChatText", typeof(RectTransform), typeof(ZMText));
+                chatGo.transform.SetParent(tabPanel.transform, false);
+                RectTransform chatRt = chatGo.GetComponent<RectTransform>();
+                chatRt.anchorMin = new Vector2(0.5f, 0.5f);
+                chatRt.anchorMax = new Vector2(0.5f, 0.5f);
+                chatRt.pivot = new Vector2(0.5f, 0.5f);
+                chatRt.sizeDelta = new Vector2(820f, 160f);
+
+                ZMText chat = chatGo.GetComponent<ZMText>();
+                if (font != null) chat.font = font;
+                chat.fontSize = 20f;
+                chat.EnableEmojiPreprocess = true;
+                chat.EnableInlineButtons = true;
+                chat.text =
+                    "<link=\"player:101\">PlayerA</link>: Ready <zmbtn id=\"team:88\" emoji=\"🚀\" style=\"primary\">Join</zmbtn>\n" +
+                    "<link=\"player:202\">PlayerB</link>: Bonus <zmbtn id=\"hb:02\" emoji=\"🔥\" style=\"danger\">Grab</zmbtn> Gift <zmbtn id=\"gift:01\" emoji=\"🎁\" mode=\"icon\"/>";
+
+                var clickedIds = new List<string>(3);
+                chat.OnInlineButtonClicked.AddListener((id, _) => clickedIds.Add(id));
+
+                // Activate hidden tab and wait 2 real frames (no manual ForceMeshUpdate required)
+                tabPanel.SetActive(true);
+                yield return null;
+                yield return null;
+
+                Assert.AreEqual(3, chat.ActiveInlineButtonCount, "All 3 <zmbtn> slots must be active after showing hidden tab.");
+                Rect parentRect = chatRt.rect;
+                string[] expectedIds = { "team:88", "hb:02", "gift:01" };
+
+                for (int i = 0; i < 3; i++)
+                {
+                    ZMEmojiButton btn = chat.GetActiveInlineButton(i);
+                    Assert.IsNotNull(btn, $"Inline button {i} must not be null.");
+                    Assert.IsTrue(btn.gameObject.activeInHierarchy, $"Inline button {i} ({expectedIds[i]}) must be activeInHierarchy (regression guard for Unity 6 uppercase link hash).");
+                    RectTransform brt = btn.GetComponent<RectTransform>();
+                    Assert.GreaterOrEqual(brt.sizeDelta.x, 22f, $"Inline button {i} width must be non-zero.");
+                    Assert.GreaterOrEqual(brt.sizeDelta.y, 16f, $"Inline button {i} height must be non-zero.");
+                    Assert.GreaterOrEqual(brt.anchoredPosition.x, parentRect.xMin - 40f, $"Inline button {i} X must lie inside parent text bounds.");
+                    Assert.LessOrEqual(brt.anchoredPosition.x, parentRect.xMax + 40f, $"Inline button {i} X must lie inside parent text bounds.");
+                    Assert.GreaterOrEqual(brt.anchoredPosition.y, parentRect.yMin - 40f, $"Inline button {i} Y must lie inside parent text bounds.");
+                    Assert.LessOrEqual(brt.anchoredPosition.y, parentRect.yMax + 40f, $"Inline button {i} Y must lie inside parent text bounds.");
+                    Assert.IsNotNull(btn.BackgroundImage, $"Inline button {i} must have BackgroundImage.");
+                    Assert.IsNotNull(btn.ContentText, $"Inline button {i} must have ContentText.");
+                    Assert.IsFalse(string.IsNullOrEmpty(btn.ContentText.text), $"Inline button {i} ContentText must be non-empty.");
+
+                    btn.onClick.Invoke();
+                }
+
+                CollectionAssert.AreEqual(expectedIds, clickedIds, "Clicking each inline <zmbtn> must invoke OnInlineButtonClicked with its exact id.");
+
+                // Switch tab away -> buttons recycle cleanly; switch back -> all 3 become visible again from pool
+                tabPanel.SetActive(false);
+                Assert.AreEqual(0, chat.ActiveInlineButtonCount);
+                Assert.AreEqual(3, chat.PooledInlineButtonCount);
+
+                tabPanel.SetActive(true);
+                yield return null;
+                yield return null;
+
+                Assert.AreEqual(3, chat.ActiveInlineButtonCount);
+                for (int i = 0; i < 3; i++)
+                {
+                    Assert.IsTrue(chat.GetActiveInlineButton(i).gameObject.activeInHierarchy,
+                        $"Re-pooled inline button {i} must be activeInHierarchy after re-opening tab.");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvasGo);
+                if (font != null) Object.DestroyImmediate(font);
+                ZMUITickManager.ResetStatics();
+            }
+        }
+
         private static TMP_FontAsset CreatePlayModeTestFont()
         {
             if (Shader.Find("TextMeshPro/Mobile/Distance Field") != null)
